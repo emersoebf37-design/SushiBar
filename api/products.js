@@ -372,14 +372,44 @@ const DEFAULT_PRODUCTS_MIGRATION = [
   },
 ];
 
-// Cache em memória na instância serverless para minimizar leituras no Firestore
+// Cache em memória para dados estáticos dos produtos (nome, preço, imagem, ordem)
+// O estoque (esgotado) é lido do stock_map com cache curto (10s) para refletir mudanças rapidamente
+// sem gerar 1 leitura Firestore por visita ao cardápio
 let productsCache = null;
 let productsCacheAt = 0;
-const PRODUCTS_CACHE_MS = 60 * 1000; // 60 segundos de cache
+const PRODUCTS_CACHE_MS = 5 * 60 * 1000; // 5 minutos — dados que raramente mudam
+
+let stockMapCache = null;
+let stockMapCacheAt = 0;
+const STOCK_CACHE_MS = 10 * 1000; // 10 segundos — atualiza rápido sem 1 leitura por visita
 
 function invalidateProductsCache() {
   productsCache = null;
   productsCacheAt = 0;
+  stockMapCache = null;
+  stockMapCacheAt = 0;
+}
+
+async function getStockMap(db) {
+  const now = Date.now();
+  if (stockMapCache && (now - stockMapCacheAt < STOCK_CACHE_MS)) {
+    return stockMapCache;
+  }
+  try {
+    const snap = await db.collection("meta").doc("stock_map").get();
+    stockMapCache = snap.exists ? (snap.data() || {}) : {};
+    stockMapCacheAt = now;
+    return stockMapCache;
+  } catch {
+    return stockMapCache || {};
+  }
+}
+
+async function updateStockMap(db, id, esgotado) {
+  const ref = db.collection("meta").doc("stock_map");
+  await ref.set({ [id]: esgotado }, { merge: true });
+  stockMapCache = null;
+  stockMapCacheAt = 0;
 }
 
 // Garante que todos os itens padrão (pratos, combos e adicionais) existam na coleção custom_products
@@ -486,27 +516,37 @@ export default async function handler(req, res) {
   if (req.method === "GET") {
     try {
       const now = Date.now();
+      let baseItems;
+
       if (productsCache && (now - productsCacheAt < PRODUCTS_CACHE_MS)) {
-        res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
-        return res.status(200).json({ items: productsCache });
+        baseItems = productsCache;
+      } else {
+        await ensureDefaultProducts(db);
+        const snap = await db.collection("custom_products").get();
+        const items = [];
+        snap.forEach(doc => items.push({ id: doc.id, ...doc.data() }));
+
+        items.sort((a, b) => {
+          const orderA = Number.isFinite(a.order) ? a.order : (a.createdAt || 0);
+          const orderB = Number.isFinite(b.order) ? b.order : (b.createdAt || 0);
+          return orderA - orderB;
+        });
+
+        productsCache = items;
+        productsCacheAt = now;
+        baseItems = items;
       }
 
-      await ensureDefaultProducts(db);
-      const snap = await db.collection("custom_products").get();
-      const items = [];
-      snap.forEach(doc => items.push({ id: doc.id, ...doc.data() }));
-
-      // Ordena por 'order' (se definido) ou por 'createdAt'
-      items.sort((a, b) => {
-        const orderA = Number.isFinite(a.order) ? a.order : (a.createdAt || 0);
-        const orderB = Number.isFinite(b.order) ? b.order : (b.createdAt || 0);
-        return orderA - orderB;
+      const stockMap = await getStockMap(db);
+      const items = baseItems.map(item => {
+        const stockOverride = stockMap[item.id];
+        if (typeof stockOverride === "boolean") {
+          return { ...item, esgotado: stockOverride };
+        }
+        return item;
       });
 
-      productsCache = items;
-      productsCacheAt = now;
-
-      res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120");
+      res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({ items });
     } catch (error) {
       console.error("Erro ao buscar produtos customizados:", error);
@@ -564,11 +604,18 @@ export default async function handler(req, res) {
         return res.status(404).json({ error: "Item não encontrado." });
       }
       const existing = snap.data();
-      const esgotado = req.body && typeof req.body.esgotado === "boolean" 
-        ? req.body.esgotado 
-        : !existing.esgotado;
 
-      await ref.update({ esgotado });
+      const stockMap = await getStockMap(db);
+      const currentEsgotado = typeof stockMap[id] === "boolean" ? stockMap[id] : (existing.esgotado || false);
+      const esgotado = req.body && typeof req.body.esgotado === "boolean"
+        ? req.body.esgotado
+        : !currentEsgotado;
+
+      await Promise.all([
+        updateStockMap(db, id, esgotado),
+        ref.update({ esgotado }),
+      ]);
+
       invalidateProductsCache();
       return res.status(200).json({ success: true, id, esgotado });
     } catch (error) {

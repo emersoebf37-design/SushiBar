@@ -33,8 +33,10 @@ coverage/
 # Arquivos locais do projeto
 index.js
 auth_whatsapp/
+auth_whatsapp_pessoal/
 sent_orders.json
 functions/index.js
+link-pessoal.js
 
 # Chaves e credenciais
 firebase-key.json

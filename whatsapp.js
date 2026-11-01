@@ -4,6 +4,7 @@ const qrcode = require('qrcode-terminal');
 const { fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
 
 let sock = null;
+let sockPessoal = null;
 let notificacoesAtivas = true;
 
 /* CONECTAR WHATSAPP */
@@ -38,12 +39,11 @@ async function conectarWhatsApp(){
       console.log(`\n📩 MENSAGEM RECEBIDA DE: ${de}`);
       console.log(`💬 "${texto}"\n`);
 
+      const { exec } = require('child_process');
+
       if (notificacoesAtivas) {
-        // Beep nativo do Windows (assíncrono para não travar)
-        const { exec } = require('child_process');
         exec('powershell -WindowStyle Hidden -c \"[console]::beep(1000, 200); Start-Sleep -Milliseconds 100; [console]::beep(1000, 200); Start-Sleep -Milliseconds 100; [console]::beep(1000, 200)\"');
 
-        // Notificação visual
         const { exec: execNotif } = require('child_process');
         execNotif(`powershell -c \"Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show('De: ${de}\\n${texto.replace(/'/g, '')}', 'Kaizora — WhatsApp')\"`);
       }
@@ -67,6 +67,62 @@ async function conectarWhatsApp(){
       }
     } else if(connection === 'open'){
       console.log('✅ WhatsApp conectado com sucesso e pronto para envios!');
+    }
+  });
+}
+
+/* CONECTAR WHATSAPP PESSOAL (21 997921690) */
+async function conectarWhatsAppPessoal(){
+  const { state, saveCreds } = await useMultiFileAuthState('auth_whatsapp_pessoal');
+  const { version } = await fetchLatestBaileysVersion();
+
+  sockPessoal = makeWASocket({
+    auth: state,
+    version,
+    printQRInTerminal: false
+  });
+
+  sockPessoal.ev.on('creds.update', saveCreds);
+
+  sockPessoal.ev.on('messages.upsert', async ({ messages, type }) => {
+    if (type !== 'notify') return;
+
+    for (const msg of messages) {
+      if (msg.key.fromMe) continue;
+      if (msg.key.remoteJid.endsWith('@g.us')) continue;
+      if (msg.key.remoteJid === 'status@broadcast') continue;
+      if (!msg.message) continue;
+
+      const de = msg.key.remoteJid.replace('@s.whatsapp.net', '');
+      const texto =
+        msg.message.conversation ||
+        msg.message.extendedTextMessage?.text ||
+        '(mídia ou sticker)';
+
+      console.log(`\n📩 [PESSOAL] MENSAGEM RECEBIDA DE: ${de}`);
+      console.log(`💬 "${texto}"\n`);
+
+      const { exec } = require('child_process');
+      exec('powershell -WindowStyle Hidden -c \"[console]::beep(800, 300); Start-Sleep -Milliseconds 120; [console]::beep(1200, 300)\"');
+    }
+  });
+
+  sockPessoal.ev.on('connection.update', async (update) => {
+    const { connection, lastDisconnect, qr } = update;
+
+    if (qr) {
+      console.log('\n📱 [PESSOAL] Escaneie o QR code abaixo com o WhatsApp pessoal:\n');
+      qrcode.generate(qr, { small: true });
+    }
+
+    if (connection === 'close') {
+      const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
+      console.log('Conexão do WhatsApp pessoal encerrada. Reconectando:', shouldReconnect);
+      if (shouldReconnect) {
+        await conectarWhatsAppPessoal();
+      }
+    } else if (connection === 'open') {
+      console.log('✅ WhatsApp pessoal conectado com sucesso!');
     }
   });
 }
@@ -229,6 +285,7 @@ function mensagemMotoboy(order, senha, mapsLink) {
 
 module.exports = {
   conectarWhatsApp,
+  conectarWhatsAppPessoal,
   enviarMensagem,
   mensagemNovoPedido,
   mensagemStatus,

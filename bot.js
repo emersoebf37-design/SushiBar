@@ -16,6 +16,7 @@ const senhaSorteada = String(Math.floor(1000 + Math.random() * 9000));
 // 🔄 IMPORTAÇÕES DO WHATSAPP (Adicionado a mensagemCodigoPix aqui no topo)
 const { 
   conectarWhatsApp, 
+  conectarWhatsAppPessoal,
   enviarMensagem, 
   mensagemNovoPedido, 
   mensagemPix, 
@@ -78,6 +79,7 @@ const sentOrders = carregarEnviados();
 client.once('ready', () => {
   console.log(`Bot do Discord online: ${client.user.tag}`);
   conectarWhatsApp(); 
+  conectarWhatsAppPessoal();
   listenOrders();
   listenConfig();
 });

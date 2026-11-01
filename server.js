@@ -37,8 +37,9 @@ const db = admin.firestore();
 
 const PRINTER_BT_COM     = process.env.PRINTER_BT_COM || "";
 const PRINTER_BT_BAUD    = process.env.PRINTER_BT_BAUD || "9600";
-const PRINTER_USB_SHARE  = process.env.PRINTER_USB_SHARE || "\\\\localhost\\POS58";
+const PRINTER_USB_SHARE  = process.env.PRINTER_USB_SHARE || "USB001";
 const PRINTER_BT_RETRIES = parseInt(process.env.PRINTER_BT_RETRIES || "2", 10);
+const PRINTER_USB_DEVICE = process.env.PRINTER_USB_DEVICE || "";
 
 // ========================
 // LOGO (GS v 0 — raster inline)
@@ -286,7 +287,36 @@ function tentarImprimirBluetooth(tmpFile) {
 }
 
 function imprimirViaUSB(tmpFile) {
-  execSync(`copy /b "${tmpFile}" "${PRINTER_USB_SHARE}"`, { shell: "cmd.exe" });
+  const usbDevicePath = PRINTER_USB_DEVICE;
+
+  if (usbDevicePath) {
+    const ps1 = join(tmpdir(), "usb_print.ps1");
+    const script = `
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public class W32 {
+  [DllImport("kernel32.dll",CharSet=CharSet.Auto,SetLastError=true)]
+  public static extern IntPtr CreateFile(string n,uint a,uint s,IntPtr p,uint c,uint f,IntPtr t);
+  [DllImport("kernel32.dll",SetLastError=true)]
+  public static extern bool WriteFile(IntPtr h,byte[] b,uint n,out uint w,IntPtr o);
+  [DllImport("kernel32.dll",SetLastError=true)]
+  public static extern bool CloseHandle(IntPtr h);
+}
+"@
+$bytes = [System.IO.File]::ReadAllBytes("${tmpFile}")
+$h = [W32]::CreateFile("${usbDevicePath}",0x40000000,1,[IntPtr]::Zero,3,0,[IntPtr]::Zero)
+if ($h -eq [IntPtr]::new(-1)) { throw "CreateFile falhou err=$([Runtime.InteropServices.Marshal]::GetLastWin32Error())" }
+$w=0
+if (-not [W32]::WriteFile($h,$bytes,$bytes.Length,[ref]$w,[IntPtr]::Zero)) { [W32]::CloseHandle($h); throw "WriteFile falhou" }
+[W32]::CloseHandle($h) | Out-Null
+Write-Host "USB_OK bytes=$w"
+`;
+    writeFileSync(ps1, script, "utf8");
+    const out = execSync(`powershell -NoProfile -ExecutionPolicy Bypass -File "${ps1}"`, { shell: "cmd.exe" }).toString();
+    if (!out.includes("USB_OK")) throw new Error("USB sem confirmação: " + out.trim());
+  } else {
+    execSync(`copy /b "${tmpFile}" "${PRINTER_USB_SHARE}"`, { shell: "cmd.exe" });
+  }
 }
 
 function tocarBeeps() {
