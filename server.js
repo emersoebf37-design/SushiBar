@@ -180,6 +180,15 @@ function formatarPedido(order) {
     const nome     = nomeCurto(item.name);
     const nomeMax  = COLS - prefixo.length - subtotal.length - 1;
     body += rowLR(prefixo + trunc(nome, nomeMax), subtotal);
+    if (item.isPoke && item.pokeDetails) {
+      const pd = item.pokeDetails;
+      if (pd.arroz)    body += `  Arroz: ${trunc(pd.arroz.name, COLS - 9)}` + LF;
+      if (pd.proteina) body += `  Proteina: ${trunc(pd.proteina.name, COLS - 12)}` + LF;
+      if (Array.isArray(pd.salada) && pd.salada.length > 0) {
+        body += `  Salada: ${pd.salada.map(s => s.name).join(", ").slice(0, COLS - 10)}` + LF;
+      }
+      if (pd.crocante) body += `  Crocante: ${trunc(pd.crocante.name, COLS - 12)}` + LF;
+    }
     const comp = COMBO_COMPOSICAO[item.name];
     if (comp) {
       body += `  Total p/ ${item.quantity}x:` + LF;

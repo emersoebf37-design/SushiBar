@@ -555,6 +555,110 @@ body{ background:#1a0000; color:white; min-height:100vh; }
 .tipo-produto{ background:#3498db33; color:#3498db; }
 .tipo-adicional{ background:#f1c40f33; color:#f1c40f; }
 .tipo-combo{ background:#9b59b633; color:#9b59b6; }
+
+/* ========================= */
+/* INVENTÁRIO                */
+/* ========================= */
+
+.inv-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  padding:12px 14px;
+  background:rgba(255,255,255,0.02);
+  border:1px solid rgba(255,255,255,0.06);
+  border-radius:10px;
+  margin-bottom:8px;
+  gap:10px;
+}
+
+.inv-item.inv-critical{
+  border-color:#ff6b6b88;
+  background:rgba(255,107,107,0.05);
+}
+
+.inv-item.inv-warn{
+  border-color:#f1c40f88;
+  background:rgba(241,196,15,0.05);
+}
+
+.inv-nome{
+  flex:1;
+  min-width:160px;
+}
+
+.inv-nome small{
+  display:block;
+  color:rgba(255,255,255,0.4);
+  font-size:12px;
+  margin-top:2px;
+}
+
+.inv-controls{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.inv-qty-input{
+  width:80px;
+  padding:8px;
+  border-radius:8px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.12);
+  color:white;
+  font-size:14px;
+  text-align:center;
+}
+
+.inv-qty-input::-webkit-inner-spin-button{ -webkit-appearance:none; }
+
+.inv-save-btn{
+  padding:8px 16px;
+  background:#3498db;
+  border:none;
+  color:white;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:bold;
+  cursor:pointer;
+  transition:0.2s;
+}
+.inv-save-btn:hover{ background:#2980b9; }
+
+.inv-produce-btn{
+  padding:8px 16px;
+  background:#9b59b6;
+  border:none;
+  color:white;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:bold;
+  cursor:pointer;
+  transition:0.2s;
+}
+.inv-produce-btn:hover{ background:#8e44ad; }
+
+.inv-alert-box{
+  padding:12px 16px;
+  border-radius:10px;
+  margin-bottom:10px;
+  font-size:14px;
+}
+
+.inv-alert-critical{
+  background:rgba(255,107,107,0.12);
+  border:1px solid #ff6b6b88;
+  color:#ff8585;
+}
+
+.inv-alert-warn{
+  background:rgba(241,196,15,0.10);
+  border:1px solid #f1c40f88;
+  color:#f1c40f;
+}
 </style>
 </head>
 <body>
@@ -673,6 +777,16 @@ body{ background:#1a0000; color:white; min-height:100vh; }
       <button class="add-btn" onclick="addMotoboy()">+ Cadastrar</button>
     </div>
     <div id="motoboys-lista"></div>
+  </div>
+
+  <div class="section" id="inventario-section">
+    <h2>📦 Inventário de Ingredientes</h2>
+    <p style="color:rgba(255,255,255,0.6); font-size:13px; margin-bottom:15px;">
+      Gerencie o estoque de ingredientes. Itens obrigatórios zerados esgotam o prato automaticamente.
+      Itens produzíveis (rolls, etc.) apenas exibem alerta aqui. Clique em "Produzir" para descontar a receita do estoque.
+    </p>
+    <div id="inv-alertas" style="margin-bottom:16px;"></div>
+    <div id="inv-lista"><div class="loading">Carregando inventário...</div></div>
   </div>
 
   <div class="section">
@@ -1292,6 +1406,7 @@ async function loadData(){
     renderMotoboys(data.config.motoboys || []);
     renderPedidos(data.pedidosHoje || []);
     await loadPokeConfig();
+    await loadInventory();
 
   } catch(e) {
     console.error('Erro ao carregar dados:', e);
@@ -1655,6 +1770,140 @@ async function saveConfig(){
 // AUTO-RELOAD PEDIDOS A CADA 30s
 // ========================
 
+
+// ========================
+// INVENTÁRIO
+// ========================
+let inventoryItems = [];
+let dishIngredients = {};
+
+async function loadInventory() {
+  try {
+    const res = await fetch('/api/inventory', {
+      headers: { 'Authorization': `Bearer ${adminToken}` },
+    });
+    if (!res.ok) throw new Error('Erro ao carregar inventário');
+    const data = await res.json();
+    inventoryItems = data.items || [];
+    dishIngredients = data.dishIngredients || {};
+    renderInventoryAlerts(data.alerts || []);
+    renderInventoryList();
+  } catch (e) {
+    document.getElementById('inv-lista').innerHTML =
+      '<p style="color:#ff6b6b; font-size:13px;">Erro ao carregar inventário.</p>';
+  }
+}
+
+function renderInventoryAlerts(alerts) {
+  const box = document.getElementById('inv-alertas');
+  if (!alerts.length) { box.innerHTML = ''; return; }
+  box.innerHTML = alerts.map(a => {
+    if (a.type === 'producible_empty') {
+      return `<div class="inv-alert-box inv-alert-critical">⚠️ <b>${a.name}</b> está esgotado — produzir mais para continuar vendendo os pratos relacionados.</div>`;
+    }
+    return `<div class="inv-alert-box inv-alert-warn">🔔 Estoque baixo: <b>${a.name}</b> — ${a.qty} restante(s).</div>`;
+  }).join('');
+}
+
+function renderInventoryList() {
+  const container = document.getElementById('inv-lista');
+  if (!inventoryItems.length) {
+    container.innerHTML = '<p style="color:rgba(255,255,255,0.4); font-size:13px;">Nenhum ingrediente cadastrado.</p>';
+    return;
+  }
+
+  // agrupa: produzíveis primeiro, depois required, depois optional
+  const sorted = [...inventoryItems].sort((a, b) => {
+    const w = i => i.producible ? 0 : (i.optional ? 2 : 1);
+    return w(a) - w(b) || (a.name || '').localeCompare(b.name || '');
+  });
+
+  container.innerHTML = '';
+  sorted.forEach(item => {
+    const qty = item.qty ?? 0;
+    const alertQty = item.alertQty ?? 2;
+    const isCritical = qty <= 0 && !item.optional;
+    const isWarn = qty <= alertQty && qty > 0 && !item.optional;
+
+    const tag = item.producible
+      ? '<span class="custom-item-thumb" style="background:#9b59b633;color:#9b59b6;">Produzível</span>'
+      : item.optional
+        ? '<span class="custom-item-thumb" style="background:#2ecc7133;color:#2ecc71;">Opcional</span>'
+        : '<span class="custom-item-thumb tipo-produto">Obrigatório</span>';
+
+    const produceBtn = item.producible
+      ? `<button class="inv-produce-btn" onclick="produceItem('${item.id}')">▶ Produzir</button>`
+      : '';
+
+    const div = document.createElement('div');
+    div.className = 'inv-item' + (isCritical ? ' inv-critical' : isWarn ? ' inv-warn' : '');
+    div.innerHTML = `
+      <div class="inv-nome">
+        <span>${item.name}</span> ${tag}
+        <small>${item.unit || ''} · ${isCritical ? '<b style="color:#ff6b6b;">ESGOTADO</b>' : isWarn ? '<b style="color:#f1c40f;">Estoque baixo</b>' : 'OK'}</small>
+      </div>
+      <div class="inv-controls">
+        <label style="font-size:12px;color:rgba(255,255,255,0.5);">Qtd</label>
+        <input type="number" class="inv-qty-input" id="inv-qty-${item.id}" value="${qty}" min="0" step="0.1">
+        <label style="font-size:12px;color:rgba(255,255,255,0.5);">Alerta ≤</label>
+        <input type="number" class="inv-qty-input" id="inv-alert-${item.id}" value="${alertQty}" min="0" step="1" style="width:60px;">
+        <button class="inv-save-btn" onclick="saveIngredient('${item.id}')">💾</button>
+        ${produceBtn}
+      </div>`;
+    container.appendChild(div);
+  });
+}
+
+async function saveIngredient(id) {
+  const qtyEl = document.getElementById(`inv-qty-${id}`);
+  const alertEl = document.getElementById(`inv-alert-${id}`);
+  const qty = parseFloat(qtyEl.value);
+  const alertQty = parseInt(alertEl.value);
+
+  if (isNaN(qty) || qty < 0) { alert('Quantidade inválida.'); return; }
+
+  try {
+    const res = await fetch('/api/inventory?action=update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${adminToken}` },
+      body: JSON.stringify({ id, qty, alertQty }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Erro');
+
+    if (data.blocked && data.blocked.length > 0) {
+      const aviso = `⚠️ Atenção: o estoque de um ingrediente está zerado.\nOs seguintes pratos foram marcados como esgotados:\n• ${data.blocked.join('\n• ')}\n\nDeseja atualizar a página de inventário agora?`;
+      if (confirm(aviso)) await loadInventory();
+      else await loadInventory();
+    } else {
+      await loadInventory();
+    }
+  } catch (e) {
+    alert('Erro ao salvar: ' + e.message);
+  }
+}
+
+async function produceItem(id) {
+  const item = inventoryItems.find(i => i.id === id);
+  if (!item) return;
+  const qtyStr = prompt(`Quantas porções de "${item.name}" deseja produzir?`, '1');
+  if (qtyStr === null) return;
+  const qty = parseFloat(qtyStr);
+  if (isNaN(qty) || qty <= 0) { alert('Quantidade inválida.'); return; }
+
+  try {
+    const res = await fetch('/api/inventory?action=produce', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${adminToken}` },
+      body: JSON.stringify({ id, qty }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Erro');
+    await loadInventory();
+  } catch (e) {
+    alert('Erro ao produzir: ' + e.message);
+  }
+}
 
 // ========================
 // INIT

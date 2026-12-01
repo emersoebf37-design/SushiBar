@@ -549,6 +549,37 @@ export default async function handler(req, res) {
       await db.collection("orders").add(newOrder);
 
       // ====================================================
+      // DEDUÇÃO DE INVENTÁRIO
+      // Pedidos com nome "teste" não deduzem estoque
+      // ====================================================
+      if (newOrder.customer.toLowerCase() !== "teste") {
+        try {
+          const { FieldValue } = require("firebase-admin/firestore");
+          const { DISH_INGREDIENTS } = require("../lib/dishIngredients");
+
+          const invBatch = db.batch();
+          let hasDish = false;
+
+          for (const item of validatedItems) {
+            const normalizedName = item.name.replace(/ \(M\)$| \(G\)$/, "");
+            const recipe = DISH_INGREDIENTS[item.name] || DISH_INGREDIENTS[normalizedName];
+            if (!recipe) continue;
+
+            for (const ing of recipe) {
+              if (ing.type === "optional") continue;
+              const ingRef = db.collection("inventory").doc(ing.id);
+              invBatch.update(ingRef, { qty: FieldValue.increment(-item.quantity) });
+              hasDish = true;
+            }
+          }
+
+          if (hasDish) await invBatch.commit();
+        } catch (invErr) {
+          console.warn("Aviso: erro ao deduzir inventário:", invErr.message);
+        }
+      }
+
+      // ====================================================
       // DISPAROS DE WHATSAPP (EXCLUSIVO DAQUI)
       // ====================================================
       try {
