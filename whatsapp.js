@@ -2,54 +2,246 @@ const makeWASocket = require('@whiskeysockets/baileys').default;
 const { useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys');
 const qrcode = require('qrcode-terminal');
 const { fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
+const { execFile } = require('child_process');
+
+// Logger silencioso do Baileys (se o pino não for encontrado, o bot continua normalmente)
+let baileysLogger;
+try { baileysLogger = require('pino')({ level: 'silent' }); } catch (e) { baileysLogger = undefined; }
 
 let sock = null;
 let sockPessoal = null;
 let notificacoesAtivas = true;
 
-/* CONECTAR WHATSAPP */
+/* ==========================================================
+   ALERTA SONORO + POPUP DE MENSAGENS RECEBIDAS
+   - Vale para o número comercial e para o pessoal
+   - Respeita o toggle (painel admin / !notif on|off)
+   - Som: arquivo .wav do Windows -> beep -> SystemSounds (cai para o próximo se um falhar)
+   - Texto do cliente nunca vira código (-EncodedCommand + aspas escapadas)
+   ========================================================== */
+
+const WAV_ALERTA = 'C:\\Windows\\Media\\Windows Notify System Generic.wav';
+
+const fs = require('fs');
+const POWERSHELL_EXE = (() => {
+  const caminho = (process.env.SystemRoot || 'C:\\Windows') + '\\System32\\WindowsPowerShell\\v1.0\\powershell.exe';
+  try { return fs.existsSync(caminho) ? caminho : 'powershell.exe'; } catch (e) { return 'powershell.exe'; }
+})();
+
+function executarPowerShell(script, rotulo, { esconder = true, timeoutMs = 20000 } = {}) {
+  return new Promise((resolve) => {
+    const encoded = Buffer.from(script, 'utf16le').toString('base64');
+    execFile(
+      POWERSHELL_EXE,
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encoded],
+      { windowsHide: esconder, timeout: timeoutMs },
+      (err, stdout, stderr) => {
+        if (err) console.error(`⚠️ Falha no alerta (${rotulo}):`, String(stderr || err.message).trim());
+        resolve();
+      }
+    );
+  });
+}
+
+// Escapa texto para uma string literal do PowerShell (inclui aspas curvas, que o PS trata como aspas simples)
+function psStr(s) {
+  const limpo = String(s)
+    .replace(/\r/g, '')
+    .replace(/['\u2018\u2019\u201A\u201B]/g, "''")
+    .slice(0, 400);
+  return `'${limpo}'`;
+}
+
+// Fila de beeps: toca um por vez, e descarta o excesso se chegar uma rajada de mensagens
+let beepsPendentes = 0;
+let filaBeep = Promise.resolve();
+
+function tocarSom(vezes) {
+  if (beepsPendentes >= 4) return;
+  beepsPendentes++;
+  // Toca os dois métodos: o beep do console e o .wav do Windows.
+  // Se só um deles funcionar na máquina/PM2, o alerta continua audível.
+  const script = String.raw`
+$ErrorActionPreference = 'SilentlyContinue'
+$tocou = $false
+try { 1..${vezes} | ForEach-Object { [console]::Beep(1000, 200); Start-Sleep -Milliseconds 100 }; $tocou = $true } catch {}
+$wav = '${WAV_ALERTA.replace(/'/g, "''")}'
+if (Test-Path $wav) {
+  try { $p = New-Object System.Media.SoundPlayer $wav; $p.PlaySync(); $tocou = $true } catch {}
+}
+if (-not $tocou) {
+  1..${vezes} | ForEach-Object { [System.Media.SystemSounds]::Exclamation.Play(); Start-Sleep -Milliseconds 700 }
+}`;
+  filaBeep = filaBeep
+    .then(() => executarPowerShell(script, 'som', { timeoutMs: 15000 }))
+    .finally(() => { beepsPendentes--; });
+}
+
+// Só um popup aberto por vez (evita empilhar janelas); o beep continua tocando em toda mensagem
+let popupAberto = false;
+
+function mostrarPopup(de, texto) {
+  if (popupAberto) return;
+  popupAberto = true;
+  const script =
+    `Add-Type -AssemblyName System.Windows.Forms\n` +
+    `$f = New-Object System.Windows.Forms.Form\n` +
+    `$f.TopMost = $true\n` +
+    `[System.Windows.Forms.MessageBox]::Show($f, ${psStr('De: ' + de + '\n' + texto)}, 'Kaizora — WhatsApp') | Out-Null`;
+  executarPowerShell(script, 'popup', { esconder: false, timeoutMs: 10 * 60 * 1000 })
+    .finally(() => { popupAberto = false; });
+}
+
+function notificarMensagem(origem, de, texto, { popup = false, vezes = 3 } = {}) {
+  if (!notificacoesAtivas) {
+    console.log(`🔕 [${origem}] alerta ignorado (notificações desligadas)`);
+    return;
+  }
+  if (process.platform !== 'win32') {
+    console.warn(`⚠️ [${origem}] alertas sonoros só funcionam em Windows (rodando em ${process.platform})`);
+    return;
+  }
+  console.log(`🔔 [${origem}] disparando alerta sonoro`);
+  tocarSom(vezes);
+  if (popup) mostrarPopup(de, texto);
+}
+
+function testarAlerta() {
+  console.log('🧪 Teste de alerta sonoro solicitado');
+  const estavaAtivo = notificacoesAtivas;
+  notificacoesAtivas = true;
+  notificarMensagem('teste', 'Teste', 'Alerta de teste da Kaizora', { popup: true, vezes: 2 });
+  notificacoesAtivas = estavaAtivo;
+}
+
+/* ---------- Leitura da mensagem recebida ---------- */
+
+function desembrulhar(message) {
+  let m = message;
+  for (let i = 0; i < 4; i++) {
+    const interno =
+      m.ephemeralMessage?.message ||
+      m.viewOnceMessage?.message ||
+      m.viewOnceMessageV2?.message ||
+      m.documentWithCaptionMessage?.message;
+    if (!interno) break;
+    m = interno;
+  }
+  return m;
+}
+
+function extrairTexto(m) {
+  return (
+    m.conversation ||
+    m.extendedTextMessage?.text ||
+    m.imageMessage?.caption ||
+    m.videoMessage?.caption ||
+    m.documentMessage?.caption ||
+    (m.imageMessage ? '📷 Imagem' :
+     m.videoMessage ? '🎥 Vídeo' :
+     m.audioMessage ? '🎤 Áudio' :
+     m.documentMessage ? '📄 Documento' :
+     m.stickerMessage ? '🏷️ Sticker' :
+     m.contactMessage ? '👤 Contato' :
+     m.locationMessage ? '📍 Localização' :
+     '(mensagem)')
+  );
+}
+
+// Mensagens só de protocolo/chaves/reação não são mensagens de cliente
+function ehSomenteTecnica(m) {
+  const chaves = Object.keys(m).filter(k => k !== 'messageContextInfo');
+  if (chaves.length === 0) return true;
+  const tecnicas = ['protocolMessage', 'senderKeyDistributionMessage', 'reactionMessage'];
+  return chaves.every(k => tecnicas.includes(k));
+}
+
+function numeroDe(msg) {
+  const alt = msg.key.remoteJidAlt;
+  const jid = (alt && alt.endsWith('@s.whatsapp.net')) ? alt : msg.key.remoteJid;
+  const numero = String(jid).split('@')[0];
+  return msg.pushName ? `${numero} (${msg.pushName})` : numero;
+}
+
+const idsJaAvisados = new Set();
+function jaAvisou(id) {
+  if (!id) return false;
+  if (idsJaAvisados.has(id)) return true;
+  idsJaAvisados.add(id);
+  if (idsJaAvisados.size > 500) idsJaAvisados.delete(idsJaAvisados.values().next().value);
+  return false;
+}
+
+function timestampMs(msg) {
+  const t = msg.messageTimestamp;
+  const seg = (t && typeof t === 'object' && typeof t.toNumber === 'function') ? t.toNumber() : Number(t);
+  return Number.isFinite(seg) ? seg * 1000 : 0;
+}
+
+// Trata TODAS as mensagens diretas recebidas (comercial e pessoal)
+function tratarMensagensRecebidas(origem, { messages, type }, opcoes) {
+  // Mensagens que chegaram enquanto o bot reconectava vêm como "append": avisa se forem recentes
+  const recente = (msg) => Date.now() - timestampMs(msg) < 2 * 60 * 1000;
+  if (type !== 'notify' && type !== 'append') return;
+
+  for (const msg of messages) {
+    try {
+      const jid = msg.key?.remoteJid || '';
+      if (jid.endsWith('@g.us')) continue;
+      if (jid === 'status@broadcast' || jid.endsWith('@broadcast') || jid.endsWith('@newsletter')) continue;
+
+      // Log de diagnóstico de TODA mensagem direta que chega ao bot (antes de qualquer filtro)
+      console.log(`📨 [${origem}] evento de mensagem: type=${type} fromMe=${msg.key?.fromMe === true} conteudo=${msg.message ? 'sim' : 'não'} stub=${msg.messageStubType ?? '-'}`);
+
+      if (msg.key?.fromMe) continue;
+      if (type === 'append' && !recente(msg)) continue;
+      if (jaAvisou(msg.key?.id)) continue;
+
+      const rotulo = origem === 'pessoal' ? '[PESSOAL] ' : '';
+      const de = numeroDe(msg);
+
+      // Mensagem que não deu para descriptografar (ex.: sessão nova): ainda assim avisa
+      if (!msg.message) {
+        const falhaDecrypt = msg.messageStubType === 2 || msg.messageStubType === 'CIPHERTEXT';
+        if (!falhaDecrypt) continue;
+        console.log(`\n📩 ${rotulo}MENSAGEM RECEBIDA DE: ${de}`);
+        console.log('💬 (não foi possível ler o conteúdo ainda)\n');
+        notificarMensagem(origem, de, '(mensagem ainda não descriptografada)', opcoes);
+        continue;
+      }
+
+      const conteudo = desembrulhar(msg.message);
+      if (ehSomenteTecnica(conteudo)) continue;
+
+      const texto = extrairTexto(conteudo);
+      console.log(`\n📩 ${rotulo}MENSAGEM RECEBIDA DE: ${de}`);
+      console.log(`💬 "${texto}"\n`);
+
+      notificarMensagem(origem, de, texto, opcoes);
+    } catch (err) {
+      console.error(`⚠️ [${origem}] erro ao tratar mensagem recebida:`, err.message);
+    }
+  }
+}
+
+console.log(`🔔 Alertas sonoros de WhatsApp: ${notificacoesAtivas ? 'LIGADOS' : 'DESLIGADOS'} (padrão ao iniciar)`);
+
+/* CONECTAR WHATSAPP (NÚMERO COMERCIAL) */
 async function conectarWhatsApp(){
   const { state, saveCreds } = await useMultiFileAuthState('auth_whatsapp');
-    const { version } = await fetchLatestBaileysVersion();
-    
+  const { version } = await fetchLatestBaileysVersion();
+
   sock = makeWASocket({
     auth: state,
     version,
-    printQRInTerminal: false
+    printQRInTerminal: false,
+    ...(baileysLogger ? { logger: baileysLogger } : {})
   });
 
   sock.ev.on('creds.update', saveCreds);
 
-  sock.ev.on('messages.upsert', async ({ messages, type }) => {
-    if (type !== 'notify') return;
-    
-    for (const msg of messages) {
-
-      if (msg.key.fromMe) continue;
-      if (msg.key.remoteJid.endsWith('@g.us')) continue;
-      if (msg.key.remoteJid === 'status@broadcast') continue;
-      if (!msg.message) continue;
-
-      const de = msg.key.remoteJid.replace('@s.whatsapp.net', '');
-      const texto =
-        msg.message.conversation ||
-        msg.message.extendedTextMessage?.text ||
-        '(mídia ou sticker)';
-
-      console.log(`\n📩 MENSAGEM RECEBIDA DE: ${de}`);
-      console.log(`💬 "${texto}"\n`);
-
-      const { exec } = require('child_process');
-
-      if (notificacoesAtivas) {
-        exec('powershell -WindowStyle Hidden -c \"[console]::beep(1000, 200); Start-Sleep -Milliseconds 100; [console]::beep(1000, 200); Start-Sleep -Milliseconds 100; [console]::beep(1000, 200)\"');
-
-        const { exec: execNotif } = require('child_process');
-        execNotif(`powershell -c \"Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show('De: ${de}\\n${texto.replace(/'/g, '')}', 'Kaizora — WhatsApp')\"`);
-      }
-
-    }
-  });
+  sock.ev.on('messages.upsert', (evento) =>
+    tratarMensagensRecebidas('negócio', evento, { popup: true, vezes: 3 }));
 
   sock.ev.on('connection.update', async(update) => {
     const { connection, lastDisconnect, qr } = update;
@@ -63,7 +255,7 @@ async function conectarWhatsApp(){
       const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
       console.log('Conexão do WhatsApp encerrada. Reconectando:', shouldReconnect);
       if(shouldReconnect){
-        await conectarWhatsApp();
+        setTimeout(() => conectarWhatsApp().catch(e => console.error('Erro ao reconectar WhatsApp:', e.message)), 3000);
       }
     } else if(connection === 'open'){
       console.log('✅ WhatsApp conectado com sucesso e pronto para envios!');
@@ -79,33 +271,14 @@ async function conectarWhatsAppPessoal(){
   sockPessoal = makeWASocket({
     auth: state,
     version,
-    printQRInTerminal: false
+    printQRInTerminal: false,
+    ...(baileysLogger ? { logger: baileysLogger } : {})
   });
 
   sockPessoal.ev.on('creds.update', saveCreds);
 
-  sockPessoal.ev.on('messages.upsert', async ({ messages, type }) => {
-    if (type !== 'notify') return;
-
-    for (const msg of messages) {
-      if (msg.key.fromMe) continue;
-      if (msg.key.remoteJid.endsWith('@g.us')) continue;
-      if (msg.key.remoteJid === 'status@broadcast') continue;
-      if (!msg.message) continue;
-
-      const de = msg.key.remoteJid.replace('@s.whatsapp.net', '');
-      const texto =
-        msg.message.conversation ||
-        msg.message.extendedTextMessage?.text ||
-        '(mídia ou sticker)';
-
-      console.log(`\n📩 [PESSOAL] MENSAGEM RECEBIDA DE: ${de}`);
-      console.log(`💬 "${texto}"\n`);
-
-      const { exec } = require('child_process');
-      exec('powershell -WindowStyle Hidden -c \"[console]::beep(800, 300); Start-Sleep -Milliseconds 120; [console]::beep(1200, 300)\"');
-    }
-  });
+  sockPessoal.ev.on('messages.upsert', (evento) =>
+    tratarMensagensRecebidas('pessoal', evento, { popup: false, vezes: 2 }));
 
   sockPessoal.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
@@ -119,7 +292,7 @@ async function conectarWhatsAppPessoal(){
       const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
       console.log('Conexão do WhatsApp pessoal encerrada. Reconectando:', shouldReconnect);
       if (shouldReconnect) {
-        await conectarWhatsAppPessoal();
+        setTimeout(() => conectarWhatsAppPessoal().catch(e => console.error('Erro ao reconectar WhatsApp pessoal:', e.message)), 3000);
       }
     } else if (connection === 'open') {
       console.log('✅ WhatsApp pessoal conectado com sucesso!');
@@ -292,6 +465,7 @@ module.exports = {
   mensagemPix,
   mensagemCodigoPix,
   mensagemMotoboy,
+  testarAlerta,
   ligarNotificacoes: () => { notificacoesAtivas = true; },
   desligarNotificacoes: () => { notificacoesAtivas = false; },
   statusNotificacoes: () => notificacoesAtivas

@@ -5,660 +5,565 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Kaizora Admin</title>
 <style>
-*{ margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
+/* =========================================================
+   KAIZORA ADMIN — novo visual com abas
+   Mantém todas as classes antigas (para o JS atual continuar
+   funcionando) e adiciona as novas: topbar, abas, placar, grupos.
+   ========================================================= */
 
-body{ background:#1a0000; color:white; min-height:100vh; }
+:root{
+  --bg:        #140607;   /* tinta sumi */
+  --surface:   #1e0b0d;   /* painéis */
+  --surface-2: #281113;   /* itens dentro de painéis */
+  --line:      #3b1a1d;   /* bordas */
+  --text:      #f4ede4;   /* papel de arroz */
+  --muted:     #a8958f;
+  --accent:    #c8231b;   /* vermelho torii */
+  --accent-2:  #e2352b;
+  --ok:        #4cb782;
+  --warn:      #e3a72f;
+  --danger:    #ff6b61;
+  --info:      #5b9bd5;
+  --radius:    14px;
+  --radius-sm: 9px;
+  --font: system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+
+*{ margin:0; padding:0; box-sizing:border-box; font-family:var(--font); }
+
+body{ background:var(--bg); color:var(--text); min-height:100vh; line-height:1.45; }
+
+button{ font-family:inherit; }
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.toggle input:focus-visible + .toggle-slider{
+  outline:2px solid var(--accent-2);
+  outline-offset:2px;
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{ transition:none !important; animation:none !important; }
+}
 
 /* ========================= */
 /* LOGIN */
 /* ========================= */
 
 .login-screen{
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  min-height:100vh;
-  padding:20px;
+  display:flex; justify-content:center; align-items:center;
+  min-height:100vh; padding:20px;
 }
 
 .login-box{
-  background:#2a0101;
-  border-radius:24px;
-  padding:40px;
-  width:100%;
-  max-width:400px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:20px;
+  padding:40px 36px;
+  width:100%; max-width:400px;
   text-align:center;
 }
 
-.login-box h1{
-  font-size:32px;
-  margin-bottom:8px;
-}
-
-.login-box p{
-  color:rgba(255,255,255,0.6);
-  margin-bottom:30px;
-}
+.login-box h1{ font-size:28px; margin-bottom:6px; letter-spacing:-0.3px; }
+.login-box p{ color:var(--muted); margin-bottom:28px; font-size:14px; }
 
 .login-box input{
-  width:100%;
-  padding:16px;
-  border-radius:12px;
-  border:1px solid rgba(255,255,255,0.1);
-  background:rgba(255,255,255,0.05);
-  color:white;
-  font-size:16px;
-  margin-bottom:15px;
-  text-align:center;
+  width:100%; padding:15px;
+  border-radius:var(--radius-sm);
+  border:1px solid var(--line);
+  background:var(--surface-2);
+  color:var(--text);
+  font-size:16px; margin-bottom:14px; text-align:center;
 }
-
-.login-box input::placeholder{ color:rgba(255,255,255,0.3); }
+.login-box input::placeholder{ color:rgba(244,237,228,0.3); }
 
 .login-btn{
-  width:100%;
-  padding:16px;
-  border:none;
-  border-radius:12px;
-  background:#9e0505;
-  color:white;
-  font-size:16px;
-  font-weight:bold;
-  cursor:pointer;
-  transition:0.2s;
+  width:100%; padding:15px; border:none;
+  border-radius:var(--radius-sm);
+  background:var(--accent); color:#fff;
+  font-size:16px; font-weight:700; cursor:pointer;
+  transition:background .2s;
 }
+.login-btn:hover{ background:var(--accent-2); }
 
-.login-btn:hover{ background:#c20707; }
-
-.login-error{
-  color:#ff6b6b;
-  margin-top:12px;
-  font-size:14px;
-  display:none;
-}
+.login-error{ color:var(--danger); margin-top:12px; font-size:14px; display:none; }
 
 /* ========================= */
-/* ADMIN PANEL */
+/* ESTRUTURA / TOPBAR / ABAS */
 /* ========================= */
 
-.admin-panel{
+.admin-panel{ display:none; min-height:100vh; }
+
+.admin-topbar{
+  position:sticky; top:0; z-index:100;
+  background:rgba(20,6,7,0.92);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+
+.admin-topbar-inner{
+  max-width:1040px; margin:0 auto;
+  padding:0 24px;
+  display:flex; align-items:center; gap:28px;
+  min-height:64px;
+}
+
+.admin-brand{
+  font-size:18px; font-weight:800; letter-spacing:-0.2px;
+  display:flex; align-items:center; gap:10px; flex-shrink:0;
+}
+.admin-brand::before{
+  content:""; width:12px; height:12px; border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 0 4px rgba(200,35,27,0.2);
+}
+
+.admin-tabs{
+  display:flex; gap:4px; flex:1;
+  overflow-x:auto; scrollbar-width:none;
+  align-self:stretch;
+}
+.admin-tabs::-webkit-scrollbar{ display:none; }
+
+.tab-btn{
+  position:relative;
+  background:none; border:none;
+  color:var(--muted);
+  padding:0 16px;
+  font-size:15px; font-weight:600;
+  cursor:pointer; white-space:nowrap;
+  display:flex; align-items:center; gap:8px;
+  transition:color .2s;
+}
+.tab-btn:hover{ color:var(--text); }
+.tab-btn.active{ color:var(--text); }
+.tab-btn.active::after{
+  content:""; position:absolute;
+  left:12px; right:12px; bottom:-1px; height:3px;
+  background:var(--accent); border-radius:3px 3px 0 0;
+}
+
+.tab-badge{
   display:none;
-  padding:30px;
-  max-width:900px;
-  margin:0 auto;
+  min-width:20px; height:20px; padding:0 6px;
+  border-radius:999px;
+  background:var(--danger); color:#1a0000;
+  font-size:11px; font-weight:800;
+  align-items:center; justify-content:center;
 }
-
-.admin-header{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-bottom:30px;
-}
-
-.admin-header h1{ font-size:28px; }
+.tab-badge.show{ display:inline-flex; }
+.tab-badge.warn{ background:var(--warn); }
 
 .logout-btn{
-  background:rgba(255,255,255,0.1);
-  border:none;
-  color:white;
-  padding:10px 20px;
-  border-radius:10px;
-  cursor:pointer;
-  font-size:14px;
+  background:transparent;
+  border:1px solid var(--line);
+  color:var(--muted);
+  padding:8px 16px; border-radius:var(--radius-sm);
+  cursor:pointer; font-size:13px; flex-shrink:0;
+  transition:.2s;
+}
+.logout-btn:hover{ color:var(--text); border-color:var(--muted); }
+
+.admin-content{
+  max-width:1040px; margin:0 auto;
+  padding:28px 24px 60px;
+}
+
+.tab-panel{ display:none; }
+.tab-panel.active{ display:block; }
+
+.admin-header{ display:none; } /* substituído pela topbar */
+
+.page-title{
+  display:flex; justify-content:space-between; align-items:flex-end;
+  gap:12px; flex-wrap:wrap; margin-bottom:22px;
+}
+.page-title h1{ font-size:24px; letter-spacing:-0.3px; }
+.page-title p{ color:var(--muted); font-size:14px; margin-top:2px; }
+
+@media(max-width:700px){
+  .admin-topbar-inner{ padding:0 14px; gap:12px; flex-wrap:wrap; min-height:0; }
+  .admin-brand{ padding-top:12px; }
+  .logout-btn{ margin-top:12px; margin-left:auto; }
+  .admin-tabs{ order:3; flex-basis:100%; min-height:48px; margin:0 -14px; padding:0 8px; }
+  .tab-btn{ padding:0 14px; }
+  .admin-content{ padding:20px 14px 50px; }
 }
 
 /* ========================= */
-/* CARDS */
+/* PLACAR SEMANAL            */
+/* ========================= */
+
+.score-hero{
+  background:
+    linear-gradient(135deg,rgba(200,35,27,0.28),rgba(200,35,27,0.04) 60%),
+    var(--surface);
+  border:1px solid #5a2024;
+  border-radius:var(--radius);
+  padding:28px 30px;
+  margin-bottom:20px;
+  display:flex; justify-content:space-between; align-items:flex-end;
+  gap:24px; flex-wrap:wrap;
+}
+
+.score-main small{ display:block; color:var(--muted); font-size:14px; margin-bottom:6px; }
+.score-main .score-value{
+  font-size:clamp(38px,7vw,58px);
+  font-weight:800; letter-spacing:-1.5px; line-height:1;
+}
+
+.score-meta{ display:flex; gap:28px; }
+.score-meta div{ text-align:right; }
+.score-meta strong{ display:block; font-size:22px; }
+.score-meta span{ color:var(--muted); font-size:13px; }
+
+@media(max-width:600px){
+  .score-hero{ padding:22px; }
+  .score-meta div{ text-align:left; }
+}
+
+/* ========================= */
+/* CARDS DE ESTATÍSTICA      */
 /* ========================= */
 
 .cards-grid{
-  display:grid;
-  grid-template-columns:repeat(2,1fr);
-  gap:20px;
-  margin-bottom:25px;
+  display:grid; grid-template-columns:repeat(2,1fr);
+  gap:16px; margin-bottom:20px;
 }
-
-@media(max-width:600px){
-  .cards-grid{ grid-template-columns:1fr; }
-  .admin-panel{ padding:15px; }
-}
+@media(max-width:600px){ .cards-grid{ grid-template-columns:1fr; } }
 
 .stat-card{
-  background:#2a0101;
-  border-radius:18px;
-  padding:25px;
-  text-align:center;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:22px; text-align:left;
 }
-
-.stat-card .stat-value{
-  font-size:36px;
-  font-weight:bold;
-  color:#ff6b6b;
-  margin-bottom:8px;
-}
-
-.stat-card .stat-label{
-  color:rgba(255,255,255,0.6);
-  font-size:14px;
-}
+.stat-card .stat-value{ font-size:30px; font-weight:800; color:var(--text); margin-bottom:4px; }
+.stat-card .stat-label{ color:var(--muted); font-size:13px; }
 
 /* ========================= */
-/* SECTION */
+/* SEÇÃO                     */
 /* ========================= */
 
 .section{
-  background:#2a0101;
-  border-radius:18px;
-  padding:25px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:24px;
   margin-bottom:20px;
 }
 
 .section h2{
-  font-size:20px;
-  margin-bottom:20px;
-  padding-bottom:12px;
-  border-bottom:1px solid rgba(255,255,255,0.1);
+  font-size:17px; font-weight:700;
+  margin-bottom:18px; padding-bottom:14px;
+  border-bottom:1px solid var(--line);
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
 }
 
-/* INPUTS DE SEÇÃO */
-.section-input {
-  padding: 12px;
-  border-radius: 8px;
-  background: rgba(255,255,255,0.05);
-  color: white;
-  border: 1px solid rgba(255,255,255,0.1);
-  font-size: 14px;
+.section-input{
+  padding:11px 12px; border-radius:var(--radius-sm);
+  background:var(--surface-2); color:var(--text);
+  border:1px solid var(--line); font-size:14px;
 }
-.section-input::placeholder { color: rgba(255,255,255,0.3); }
+.section-input::placeholder{ color:rgba(244,237,228,0.3); }
+.section-input:focus{ border-color:var(--accent); outline:none; }
 
-.add-btn {
-  padding: 12px 20px;
-  background: #2ecc71;
-  border: none;
-  color: white;
-  border-radius: 8px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: 0.2s;
+.add-btn{
+  padding:11px 18px; background:var(--accent);
+  border:none; color:#fff; border-radius:var(--radius-sm);
+  font-weight:700; font-size:14px; cursor:pointer; transition:background .2s;
 }
-.add-btn:hover { background: #27ae60; }
+.add-btn:hover{ background:var(--accent-2); }
+
+.ghost-btn{
+  padding:9px 14px; background:transparent;
+  border:1px solid var(--line); color:var(--text);
+  border-radius:var(--radius-sm); font-size:13px; font-weight:600;
+  cursor:pointer; transition:.2s;
+}
+.ghost-btn:hover{ border-color:var(--muted); }
 
 /* ========================= */
-/* TOGGLE */
+/* TOGGLE                    */
 /* ========================= */
 
 .toggle-row{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  padding:14px 0;
-  border-bottom:1px solid rgba(255,255,255,0.07);
+  display:flex; justify-content:space-between; align-items:center;
+  padding:14px 0; border-bottom:1px solid var(--line); gap:14px;
 }
+.toggle-row:last-child{ border-bottom:none; padding-bottom:0; }
+.toggle-row:first-of-type{ padding-top:0; }
 
-.toggle-row:last-child{ border-bottom:none; }
+.toggle-label{ font-size:15px; font-weight:600; display:flex; align-items:center; gap:10px; }
+.toggle-label small{ color:var(--muted); font-size:12px; font-weight:400; display:block; margin-top:2px; }
 
-.toggle-label{
-  font-size:16px;
-  display:flex;
-  align-items:center;
-  gap:10px;
-}
-
-.toggle-label small{
-  color:rgba(255,255,255,0.5);
-  font-size:12px;
-  display:block;
-  margin-top:2px;
-}
-
-.toggle{
-  position:relative;
-  width:52px;
-  height:28px;
-  flex-shrink:0;
-}
-
+.toggle{ position:relative; width:50px; height:28px; flex-shrink:0; }
 .toggle input{ opacity:0; width:0; height:0; }
 
 .toggle-slider{
-  position:absolute;
-  cursor:pointer;
-  top:0; left:0; right:0; bottom:0;
-  background:#555;
-  border-radius:28px;
-  transition:0.3s;
+  position:absolute; cursor:pointer; inset:0;
+  background:#4a3436; border-radius:28px; transition:.25s;
 }
-
 .toggle-slider:before{
-  content:'';
-  position:absolute;
-  width:20px;
-  height:20px;
-  left:4px;
-  bottom:4px;
-  background:white;
-  border-radius:50%;
-  transition:0.3s;
+  content:''; position:absolute;
+  width:20px; height:20px; left:4px; bottom:4px;
+  background:#fff; border-radius:50%; transition:.25s;
 }
-
-.toggle input:checked + .toggle-slider{ background:#2ecc71; }
-.toggle input:checked + .toggle-slider:before{ transform:translateX(24px); }
-
-.toggle input.danger:checked + .toggle-slider{ background:#9e0505; }
+.toggle input:checked + .toggle-slider{ background:var(--ok); }
+.toggle input:checked + .toggle-slider:before{ transform:translateX(22px); }
+.toggle input.danger:checked + .toggle-slider{ background:var(--accent); }
 
 /* ========================= */
-/* PRODUTOS */
+/* CARDÁPIO — GRUPOS         */
+/* ========================= */
+
+.menu-group{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  margin-bottom:20px;
+  overflow:hidden;
+}
+
+.menu-group-head{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:16px 22px;
+  background:var(--surface-2);
+  border-bottom:1px solid var(--line);
+}
+.menu-group-head h2{
+  font-size:16px; font-weight:700;
+  border:none; padding:0; margin:0;
+  display:flex; align-items:center; gap:10px;
+}
+.menu-group-head p{ color:var(--muted); font-size:12px; margin-top:2px; }
+
+.count-pill{
+  background:var(--bg); border:1px solid var(--line);
+  color:var(--muted); font-size:12px; font-weight:700;
+  padding:2px 9px; border-radius:999px;
+}
+
+.menu-group-body{ padding:14px; }
+.menu-group-empty{
+  color:var(--muted); font-size:13px; text-align:center;
+  padding:22px; border:1px dashed var(--line); border-radius:var(--radius-sm);
+}
+
+/* ========================= */
+/* PRODUTOS (drag and drop)  */
 /* ========================= */
 
 .produto-item{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  padding:12px 14px;
-  background:rgba(255,255,255,0.02);
-  border:1px solid rgba(255,255,255,0.06);
-  border-radius:10px;
+  display:flex; justify-content:space-between; align-items:center;
+  padding:11px 14px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:var(--radius-sm);
   margin-bottom:8px;
-  transition:transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  transition:transform .15s, background .15s, border-color .15s;
 }
+.produto-item:last-child{ margin-bottom:0; }
 
 .produto-item.dragging{
-  opacity:0.35;
-  border:2px dashed #e67e22;
-  background:rgba(230,126,34,0.1);
+  opacity:.35; border:2px dashed var(--warn);
+  background:rgba(227,167,47,0.1);
 }
-
 .produto-item.drag-over{
-  border:2px solid #3498db;
-  background:rgba(52,152,219,0.15);
+  border:2px solid var(--info);
+  background:rgba(91,155,213,0.14);
   transform:scale(1.01);
 }
 
 .drag-handle{
-  cursor:grab;
-  padding:6px 10px;
-  color:rgba(255,255,255,0.4);
-  user-select:none;
-  font-size:18px;
-  display:flex;
-  align-items:center;
-  margin-right:8px;
+  cursor:grab; padding:6px 10px; margin-right:6px;
+  color:rgba(244,237,228,0.35);
+  user-select:none; font-size:18px;
+  display:flex; align-items:center; touch-action:none;
 }
+.drag-handle:hover{ color:var(--text); }
 .drag-handle:active{ cursor:grabbing; color:#fff; }
 
+.produto-nome{ font-size:15px; flex:1; padding-right:15px; }
+.produto-nome small{ color:var(--muted); font-size:12px; display:block; }
+
+.custom-item-thumb{
+  display:inline-block; padding:2px 8px; border-radius:6px;
+  font-size:11px; font-weight:700; margin-left:8px;
+}
+.tipo-produto{ background:rgba(91,155,213,0.18); color:var(--info); }
+.tipo-adicional{ background:rgba(227,167,47,0.18); color:var(--warn); }
+.tipo-combo{ background:rgba(167,112,214,0.2); color:#b98ae0; }
+
 /* ========================= */
-/* POKE PERSONALIZADO */
+/* POKE                      */
 /* ========================= */
 
 .poke-group-box{
-  margin-top:20px;
-  padding:14px;
-  background:rgba(255,255,255,0.03);
-  border:1px solid rgba(255,255,255,0.08);
-  border-radius:10px;
+  margin-top:18px; padding:16px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:var(--radius-sm);
 }
-
-.poke-group-box h3{
-  font-size:15px;
-  margin-bottom:12px;
-}
+.poke-group-box:first-child{ margin-top:0; }
+.poke-group-box h3{ font-size:15px; margin-bottom:12px; }
 
 .poke-option-row{
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  align-items:center;
-  padding:10px 0;
-  border-bottom:1px solid rgba(255,255,255,0.06);
+  display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+  padding:10px 0; border-bottom:1px solid var(--line);
 }
-
 .poke-option-row:last-of-type{ border-bottom:none; }
 
 .poke-option-row input[type="text"],
-.poke-option-row input[type="number"]{
-  background:rgba(255,255,255,0.06);
-  border:1px solid rgba(255,255,255,0.12);
-  color:#fff;
-  border-radius:8px;
-  padding:8px 10px;
-  font-size:13px;
+.poke-option-row input[type="number"],
+.poke-aviso-row input{
+  background:var(--bg); border:1px solid var(--line);
+  color:var(--text); border-radius:8px;
+  padding:8px 10px; font-size:13px;
 }
+.poke-option-row input:focus,
+.poke-aviso-row input:focus{ border-color:var(--accent); outline:none; }
 
 .poke-option-row .poke-opt-nome{ flex:1 1 160px; }
 .poke-option-row .poke-opt-desc{ flex:2 1 220px; }
 .poke-option-row .poke-opt-preco{ width:90px; }
 
-.poke-aviso-row{
-  display:flex;
-  gap:8px;
-  align-items:center;
-}
-
-.poke-aviso-row input{
-  flex:1;
-  background:rgba(255,255,255,0.06);
-  border:1px solid rgba(255,255,255,0.12);
-  color:#fff;
-  border-radius:8px;
-  padding:8px 10px;
-  font-size:13px;
-}
-
-.produto-nome{
-  font-size:15px;
-  flex:1;
-  padding-right:15px;
-}
-
-.produto-nome small{
-  color:rgba(255,255,255,0.5);
-  font-size:12px;
-  display:block;
-}
+.poke-aviso-row{ display:flex; gap:8px; align-items:center; }
+.poke-aviso-row input{ flex:1; }
 
 /* ========================= */
-/* PEDIDOS */
+/* PEDIDOS                   */
 /* ========================= */
 
 .pedido-card{
-  background:rgba(255,255,255,0.05);
-  border-radius:12px;
-  padding:15px;
-  margin-bottom:12px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:var(--radius-sm);
+  padding:15px 16px; margin-bottom:10px;
 }
-
 .pedido-card:last-child{ margin-bottom:0; }
 
-.pedido-header{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-bottom:8px;
-}
-
-.pedido-numero{ font-weight:bold; font-size:16px; }
-
-.pedido-total{
-  font-weight:bold;
-  color:#ff6b6b;
-  font-size:16px;
-}
-
-.pedido-info{
-  color:rgba(255,255,255,0.7);
-  font-size:13px;
-  line-height:1.6;
-}
+.pedido-header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.pedido-numero{ font-weight:700; font-size:16px; }
+.pedido-total{ font-weight:700; color:var(--text); font-size:16px; }
+.pedido-info{ color:var(--muted); font-size:13px; line-height:1.65; }
 
 .status-badge{
-  display:inline-block;
-  padding:3px 10px;
-  border-radius:999px;
-  font-size:12px;
-  font-weight:bold;
-  margin-top:6px;
+  display:inline-block; padding:3px 10px; border-radius:999px;
+  font-size:12px; font-weight:700; margin-top:8px;
 }
-
-.status-Recebido{ background:#3498db22; color:#3498db; border:1px solid #3498db; }
-.status-Preparando{ background:#f1c40f22; color:#f1c40f; border:1px solid #f1c40f; }
-.status-Saiu{ background:#e67e2222; color:#e67e22; border:1px solid #e67e22; }
-.status-Entregue{ background:#2ecc7122; color:#2ecc71; border:1px solid #2ecc71; }
+.status-Recebido{ background:rgba(91,155,213,0.14); color:var(--info); border:1px solid var(--info); }
+.status-Preparando{ background:rgba(227,167,47,0.14); color:var(--warn); border:1px solid var(--warn); }
+.status-Saiu{ background:rgba(230,126,34,0.14); color:#e67e22; border:1px solid #e67e22; }
+.status-Entregue{ background:rgba(76,183,130,0.14); color:var(--ok); border:1px solid var(--ok); }
 
 /* ========================= */
-/* SAVE BTN */
+/* BOTÃO SALVAR              */
 /* ========================= */
 
 .save-btn{
-  width:100%;
-  padding:16px;
-  border:none;
-  border-radius:12px;
-  background:#9e0505;
-  color:white;
-  font-size:16px;
-  font-weight:bold;
-  cursor:pointer;
-  transition:0.2s;
-  margin-top:10px;
+  width:100%; padding:15px; border:none;
+  border-radius:var(--radius-sm);
+  background:var(--accent); color:#fff;
+  font-size:16px; font-weight:700; cursor:pointer;
+  transition:background .2s; margin-top:10px;
 }
+.save-btn:hover{ background:var(--accent-2); }
+.save-btn:disabled{ background:#4a3436; cursor:not-allowed; }
 
-.save-btn:hover{ background:#c20707; }
-.save-btn:disabled{ background:#555; cursor:not-allowed; }
+.save-feedback{ text-align:center; margin-top:10px; font-size:14px; color:var(--ok); display:none; }
 
-.save-feedback{
-  text-align:center;
-  margin-top:10px;
-  font-size:14px;
-  color:#2ecc71;
-  display:none;
-}
+.loading{ text-align:center; padding:40px; color:var(--muted); }
 
 /* ========================= */
-/* LOADING */
-/* ========================= */
-
-.loading{
-  text-align:center;
-  padding:40px;
-  color:rgba(255,255,255,0.5);
-}
-
-/* ========================= */
-/* MODAL - NOVO ITEM */
+/* MODAL                     */
 /* ========================= */
 
 .modal-overlay{
-  display:none;
-  position:fixed;
-  top:0; left:0; width:100%; height:100%;
-  background:rgba(0,0,0,0.6);
-  z-index:9999;
-  align-items:center;
-  justify-content:center;
-  padding:15px;
-  box-sizing:border-box;
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,0.7); z-index:9999;
+  align-items:center; justify-content:center; padding:15px;
 }
 
 .modal-box{
-  background:#2a0101;
-  border-radius:18px;
-  padding:25px;
-  width:100%;
-  max-width:420px;
-  max-height:90vh;
-  overflow-y:auto;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:26px; width:100%; max-width:440px;
+  max-height:90vh; overflow-y:auto;
 }
+.modal-box h3{ margin-bottom:18px; font-size:19px; }
 
-.modal-box h3{
-  margin-bottom:18px;
-  font-size:19px;
-}
-
-.modal-field{
-  margin-bottom:14px;
-}
-
-.modal-field label{
-  display:block;
-  font-size:13px;
-  color:rgba(255,255,255,0.6);
-  margin-bottom:6px;
-}
+.modal-field{ margin-bottom:14px; }
+.modal-field label{ display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
 
 .modal-field .section-input,
 .modal-field select,
 .modal-field textarea{
-  width:100%;
-  padding:12px;
-  border-radius:8px;
-  background:rgba(255,255,255,0.05);
-  color:white;
-  border:1px solid rgba(255,255,255,0.1);
-  font-size:14px;
-  font-family:Arial,sans-serif;
+  width:100%; padding:11px 12px; border-radius:var(--radius-sm);
+  background:var(--surface-2); color:var(--text);
+  border:1px solid var(--line); font-size:14px;
 }
+.modal-field textarea{ resize:vertical; min-height:70px; }
+.modal-field small{ display:block; color:rgba(244,237,228,0.4); font-size:11px; margin-top:5px; }
 
-.modal-field textarea{
-  resize:vertical;
-  min-height:70px;
-}
-
-.modal-field small{
-  display:block;
-  color:rgba(255,255,255,0.4);
-  font-size:11px;
-  margin-top:5px;
-}
-
-.modal-actions{
-  display:flex;
-  gap:10px;
-  margin-top:20px;
-}
-
+.modal-actions{ display:flex; gap:10px; margin-top:20px; }
 .modal-actions button{
-  flex:1;
-  padding:14px;
-  border:none;
-  border-radius:10px;
-  font-weight:bold;
-  cursor:pointer;
-  font-size:14px;
+  flex:1; padding:13px; border:none;
+  border-radius:var(--radius-sm); font-weight:700; cursor:pointer; font-size:14px;
 }
-
-.modal-cancel-btn{
-  background:rgba(255,255,255,0.1);
-  color:white;
-}
-
-.modal-save-btn{
-  background:#2ecc71;
-  color:white;
-}
-
-.modal-save-btn:disabled{ background:#555; cursor:not-allowed; }
-
-.modal-error{
-  color:#ff6b6b;
-  font-size:13px;
-  margin-top:10px;
-  display:none;
-}
-
-.custom-item-thumb{
-  display:inline-block;
-  padding:2px 8px;
-  border-radius:6px;
-  font-size:11px;
-  font-weight:bold;
-  margin-left:8px;
-}
-.tipo-produto{ background:#3498db33; color:#3498db; }
-.tipo-adicional{ background:#f1c40f33; color:#f1c40f; }
-.tipo-combo{ background:#9b59b633; color:#9b59b6; }
+.modal-cancel-btn{ background:var(--surface-2); color:var(--text); border:1px solid var(--line) !important; }
+.modal-save-btn{ background:var(--accent); color:#fff; }
+.modal-save-btn:disabled{ background:#4a3436; cursor:not-allowed; }
+.modal-error{ color:var(--danger); font-size:13px; margin-top:10px; display:none; }
 
 /* ========================= */
 /* INVENTÁRIO                */
 /* ========================= */
 
 .inv-item{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  flex-wrap:wrap;
+  display:flex; justify-content:space-between; align-items:center;
+  flex-wrap:wrap; gap:10px;
   padding:12px 14px;
-  background:rgba(255,255,255,0.02);
-  border:1px solid rgba(255,255,255,0.06);
-  border-radius:10px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:var(--radius-sm);
   margin-bottom:8px;
-  gap:10px;
 }
+.inv-item.inv-critical{ border-color:rgba(255,107,97,0.55); background:rgba(255,107,97,0.07); }
+.inv-item.inv-warn{ border-color:rgba(227,167,47,0.55); background:rgba(227,167,47,0.07); }
 
-.inv-item.inv-critical{
-  border-color:#ff6b6b88;
-  background:rgba(255,107,107,0.05);
-}
+.inv-nome{ flex:1; min-width:160px; }
+.inv-nome small{ display:block; color:var(--muted); font-size:12px; margin-top:2px; }
 
-.inv-item.inv-warn{
-  border-color:#f1c40f88;
-  background:rgba(241,196,15,0.05);
-}
-
-.inv-nome{
-  flex:1;
-  min-width:160px;
-}
-
-.inv-nome small{
-  display:block;
-  color:rgba(255,255,255,0.4);
-  font-size:12px;
-  margin-top:2px;
-}
-
-.inv-controls{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  flex-wrap:wrap;
-}
+.inv-controls{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 
 .inv-qty-input{
-  width:80px;
-  padding:8px;
-  border-radius:8px;
-  background:rgba(255,255,255,0.06);
-  border:1px solid rgba(255,255,255,0.12);
-  color:white;
-  font-size:14px;
-  text-align:center;
+  width:80px; padding:8px; border-radius:8px;
+  background:var(--bg); border:1px solid var(--line);
+  color:var(--text); font-size:14px; text-align:center;
 }
-
 .inv-qty-input::-webkit-inner-spin-button{ -webkit-appearance:none; }
 
-.inv-save-btn{
-  padding:8px 16px;
-  background:#3498db;
-  border:none;
-  color:white;
-  border-radius:8px;
-  font-size:13px;
-  font-weight:bold;
-  cursor:pointer;
-  transition:0.2s;
-}
-.inv-save-btn:hover{ background:#2980b9; }
-
+.inv-save-btn,
 .inv-produce-btn{
-  padding:8px 16px;
-  background:#9b59b6;
-  border:none;
-  color:white;
-  border-radius:8px;
-  font-size:13px;
-  font-weight:bold;
-  cursor:pointer;
-  transition:0.2s;
+  padding:8px 14px; border:none; color:#fff;
+  border-radius:8px; font-size:13px; font-weight:700;
+  cursor:pointer; transition:.2s;
 }
-.inv-produce-btn:hover{ background:#8e44ad; }
+.inv-save-btn{ background:#3d6f9e; }
+.inv-save-btn:hover{ background:#4a82b8; }
+.inv-produce-btn{ background:#7d4a9e; }
+.inv-produce-btn:hover{ background:#9058b5; }
 
 .inv-alert-box{
-  padding:12px 16px;
-  border-radius:10px;
-  margin-bottom:10px;
-  font-size:14px;
+  padding:12px 16px; border-radius:var(--radius-sm);
+  margin-bottom:10px; font-size:14px;
 }
+.inv-alert-critical{ background:rgba(255,107,97,0.1); border:1px solid rgba(255,107,97,0.5); color:#ff9088; }
+.inv-alert-warn{ background:rgba(227,167,47,0.09); border:1px solid rgba(227,167,47,0.5); color:var(--warn); }
 
-.inv-alert-critical{
-  background:rgba(255,107,107,0.12);
-  border:1px solid #ff6b6b88;
-  color:#ff8585;
-}
-
-.inv-alert-warn{
-  background:rgba(241,196,15,0.10);
-  border:1px solid #f1c40f88;
-  color:#f1c40f;
-}
 </style>
 </head>
 <body>
@@ -675,130 +580,212 @@ body{ background:#1a0000; color:white; min-height:100vh; }
 
 <div class="admin-panel" id="admin-panel">
 
-  <div class="admin-header">
-    <h1>🍣 Kaizora Admin</h1>
-    <div style="display:flex; gap:10px;">
-      <button class="logout-btn" id="refresh-btn" onclick="loadData()">🔄 Atualizar</button>
-      <button class="logout-btn" onclick="doLogout()">Sair</button>
-    </div>
-  </div>
+  <!-- ===== TOPBAR + ABAS ===== -->
+  <header class="admin-topbar">
+    <div class="admin-topbar-inner">
+      <div class="admin-brand">Kaizora</div>
 
-  <div class="section">
-    <h2>🍽️ Cardápio & Estoque</h2>
-    <p style="color:rgba(255,255,255,0.6); font-size:13px; margin-bottom:15px;">
-      Gerencie todos os pratos, combos e adicionais. Arraste os itens (pelo ícone ☰) para definir a ordem em que aparecem no cardápio do site.
-    </p>
-    <button class="add-btn" onclick="abrirModalNovoItem()">+ Adicionar Novo Item</button>
-    <div id="custom-items-lista" style="margin-top:18px;"></div>
-  </div>
+      <nav class="admin-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="operacional" role="tab">Operacional</button>
+        <button class="tab-btn" data-tab="cardapio" role="tab">Cardápio</button>
+        <button class="tab-btn" data-tab="poke" role="tab">Poke</button>
+        <button class="tab-btn" data-tab="inventario" role="tab">Inventário <span class="tab-badge" id="inv-badge">0</span></button>
+      </nav>
 
-  <div class="section">
-    <h2>🍱 Poke Personalizado</h2>
-    <p style="color:rgba(255,255,255,0.6); font-size:13px; margin-bottom:15px;">
-      Configure o preço base, os ingredientes disponíveis em cada categoria (arroz, proteína,
-      salada e crocante) e os avisos exibidos ao cliente no monte-seu-poke do site.
-    </p>
-
-    <div class="modal-field">
-      <label>Nome do produto (aparece no card do cardápio)</label>
-      <input type="text" id="poke-titulo" class="section-input" maxlength="60">
-    </div>
-
-    <div class="modal-field">
-      <label>Descrição do produto (aparece no card do cardápio)</label>
-      <textarea id="poke-descricao" class="section-input" maxlength="300" rows="2" style="resize:vertical;"></textarea>
-    </div>
-
-    <div class="modal-field">
-      <label>Preço base do Poke (R$)</label>
-      <input type="number" id="poke-preco-base" class="section-input" step="0.01" min="0" style="max-width:180px;">
-    </div>
-
-    <div class="modal-field">
-      <label>Quantidade de opções de salada que o cliente escolhe</label>
-      <input type="number" id="poke-salada-qtd" class="section-input" step="1" min="1" max="5" style="max-width:120px;">
-    </div>
-
-    <div class="modal-field">
-      <label>⚠️ Avisos (exibidos para o cliente ao montar o Poke)</label>
-      <div id="poke-avisos-lista" style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;"></div>
-      <button class="add-btn" type="button" onclick="pokeAddAviso()">+ Adicionar aviso</button>
-    </div>
-
-    <div id="poke-grupos-container"></div>
-
-    <div class="modal-error" id="poke-erro" style="display:none;"></div>
-
-    <button class="add-btn" id="poke-save-btn" onclick="salvarPokeConfig()" style="margin-top:10px;">💾 Salvar Configurações do Poke</button>
-  </div>
-
-  <div class="section">
-    <h2>⚙️ Controles</h2>
-
-    <div class="toggle-row">
-      <div class="toggle-label">
-        💬 Alertas WhatsApp
-        <small>Notificar mensagens recebidas no PC (beep e popup)</small>
+      <div style="display:flex; gap:8px; flex-shrink:0;">
+        <button class="logout-btn" id="refresh-btn" onclick="loadData()">Atualizar</button>
+        <button class="logout-btn" onclick="doLogout()">Sair</button>
       </div>
-      <label class="toggle">
-        <input type="checkbox" id="toggle-whatsapp-notif" onchange="saveConfig()">
-        <span class="toggle-slider"></span>
-      </label>
     </div>
+  </header>
 
-    <div class="toggle-row">
-      <div class="toggle-label">
-        🔓 Restaurante aberto
-        <small>Clientes podem fazer pedidos</small>
+  <main class="admin-content">
+
+    <div id="painel-erros"></div>
+
+    <!-- ================= OPERACIONAL ================= -->
+    <section class="tab-panel active" id="tab-operacional">
+
+      <div class="score-hero">
+        <div class="score-main">
+          <small id="score-label">Vendas da semana</small>
+          <div class="score-value" id="score-valor">R$ 0,00</div>
+        </div>
+        <div class="score-meta">
+          <div><strong id="score-pedidos">0</strong><span>pedidos</span></div>
+          <div><strong id="score-ticket">R$ 0,00</strong><span>ticket médio</span></div>
+        </div>
       </div>
-      <label class="toggle">
-        <input type="checkbox" id="toggle-restaurante" onchange="saveConfig()">
-        <span class="toggle-slider"></span>
-      </label>
-    </div>
 
-    <div class="toggle-row">
-      <div class="toggle-label">
-        🛵 Sistema de Motoboy
-        <small>Ativa envio de alertas para entregadores (acima de 3km)</small>
+      <div id="inv-alertas-op"></div>
+
+      <div class="section">
+        <h2>Controles do site</h2>
+
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <div>Alertas WhatsApp
+              <small>Notificar mensagens recebidas no PC (beep e popup)</small>
+            </div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-whatsapp-notif" onchange="saveConfig()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <div>Restaurante aberto
+              <small>Clientes podem fazer pedidos</small>
+            </div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-restaurante" onchange="saveConfig()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <div>Sistema de Motoboy
+              <small>Ativa envio de alertas para entregadores (acima de 3km)</small>
+            </div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-motoboy" onchange="saveConfig()">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
       </div>
-      <label class="toggle">
-        <input type="checkbox" id="toggle-motoboy" onchange="saveConfig()">
-        <span class="toggle-slider"></span>
-      </label>
-    </div>
-  </div>
 
-  <div class="section">
-    <h2>🛵 Equipe de Motoboys</h2>
-    <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
-      <input type="text" id="moto-name" class="section-input" placeholder="Nome do Motoboy" style="flex: 1; min-width: 150px;">
-      <input type="text" id="moto-phone" class="section-input" placeholder="WhatsApp (Ex: 5521999999999)" style="flex: 1; min-width: 200px;">
-      <button class="add-btn" onclick="addMotoboy()">+ Cadastrar</button>
-    </div>
-    <div id="motoboys-lista"></div>
-  </div>
+      <div class="section">
+        <h2>Equipe de motoboys</h2>
+        <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+          <input type="text" id="moto-name" class="section-input" placeholder="Nome do motoboy" style="flex: 1; min-width: 150px;">
+          <input type="text" id="moto-phone" class="section-input" placeholder="WhatsApp (ex: 5521999999999)" style="flex: 1; min-width: 200px;">
+          <button class="add-btn" onclick="addMotoboy()">+ Cadastrar</button>
+        </div>
+        <div id="motoboys-lista"></div>
+      </div>
 
-  <div class="section" id="inventario-section">
-    <h2>📦 Inventário de Ingredientes</h2>
-    <p style="color:rgba(255,255,255,0.6); font-size:13px; margin-bottom:15px;">
-      Gerencie o estoque de ingredientes. Itens obrigatórios zerados esgotam o prato automaticamente.
-      Itens produzíveis (rolls, etc.) apenas exibem alerta aqui. Clique em "Produzir" para descontar a receita do estoque.
-    </p>
-    <div id="inv-alertas" style="margin-bottom:16px;"></div>
-    <div id="inv-lista"><div class="loading">Carregando inventário...</div></div>
-  </div>
+      <div class="section">
+        <h2>Pedidos de hoje</h2>
+        <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center;">
+          <input type="number" id="reprint-orderId" class="section-input" placeholder="Nº do pedido" style="width:160px;" min="1">
+          <button class="ghost-btn" onclick="reimprimirPorNumero()">🖨️ Reimprimir</button>
+          <span id="reprint-feedback" style="font-size:13px;color:#4cb782;display:none;"></span>
+        </div>
+        <div id="pedidos-lista"><div class="loading">Carregando...</div></div>
+      </div>
 
-  <div class="section">
-    <h2>📋 Pedidos de hoje</h2>
-    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center;">
-      <input type="number" id="reprint-orderId" class="section-input" placeholder="Nº do pedido" style="width:160px;" min="1">
-      <button class="add-btn" onclick="reimprimirPorNumero()">🖨️ Reimprimir</button>
-      <span id="reprint-feedback" style="font-size:13px;color:#2ecc71;display:none;"></span>
-    </div>
-    <div id="pedidos-lista"><div class="loading">Carregando...</div></div>
-  </div>
+    </section>
 
+    <!-- ================= CARDÁPIO ================= -->
+    <section class="tab-panel" id="tab-cardapio">
+
+      <div class="page-title">
+        <div>
+          <h1>Cardápio</h1>
+          <p>Arraste pelo ícone ☰ para definir a ordem em que os itens aparecem no site. A ordem vale dentro de cada grupo.</p>
+        </div>
+        <button class="add-btn" onclick="abrirModalNovoItem()">+ Novo item</button>
+      </div>
+
+      <div class="menu-group">
+        <div class="menu-group-head">
+          <div><h2>Pratos e combos <span class="count-pill" id="cnt-pratos">0</span></h2></div>
+        </div>
+        <div class="menu-group-body" id="lista-pratos"></div>
+      </div>
+
+      <div class="menu-group">
+        <div class="menu-group-head">
+          <div><h2>Adicionais <span class="count-pill" id="cnt-adicionais">0</span></h2></div>
+        </div>
+        <div class="menu-group-body" id="lista-adicionais"></div>
+      </div>
+
+      <div class="menu-group">
+        <div class="menu-group-head">
+          <div><h2>Bebidas <span class="count-pill" id="cnt-bebidas">0</span></h2></div>
+        </div>
+        <div class="menu-group-body" id="lista-bebidas"></div>
+      </div>
+
+    </section>
+
+    <!-- ================= POKE ================= -->
+    <section class="tab-panel" id="tab-poke">
+
+      <div class="page-title">
+        <div>
+          <h1>Poke personalizado</h1>
+          <p>Preço base, ingredientes de cada categoria e avisos exibidos ao cliente no "Monte seu Poke".</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Produto</h2>
+
+        <div class="modal-field">
+          <label>Nome do produto (aparece no card do cardápio)</label>
+          <input type="text" id="poke-titulo" class="section-input" maxlength="60" style="width:100%;">
+        </div>
+
+        <div class="modal-field">
+          <label>Descrição do produto (aparece no card do cardápio)</label>
+          <textarea id="poke-descricao" class="section-input" maxlength="300" rows="2" style="resize:vertical; width:100%;"></textarea>
+        </div>
+
+        <div style="display:flex; gap:20px; flex-wrap:wrap;">
+          <div class="modal-field">
+            <label>Preço base do Poke (R$)</label>
+            <input type="number" id="poke-preco-base" class="section-input" step="0.01" min="0" style="width:180px;">
+          </div>
+          <div class="modal-field">
+            <label>Opções de salada que o cliente escolhe</label>
+            <input type="number" id="poke-salada-qtd" class="section-input" step="1" min="1" max="5" style="width:120px;">
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Avisos para o cliente</h2>
+        <div id="poke-avisos-lista" style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;"></div>
+        <button class="ghost-btn" type="button" onclick="pokeAddAviso()">+ Adicionar aviso</button>
+      </div>
+
+      <div class="section">
+        <h2>Ingredientes</h2>
+        <div id="poke-grupos-container"></div>
+      </div>
+
+      <div class="modal-error" id="poke-erro" style="display:none;"></div>
+
+      <button class="save-btn" id="poke-save-btn" onclick="salvarPokeConfig()">💾 Salvar configurações do Poke</button>
+
+    </section>
+
+    <!-- ================= INVENTÁRIO ================= -->
+    <section class="tab-panel" id="tab-inventario">
+
+      <div class="page-title">
+        <div>
+          <h1>Inventário</h1>
+          <p>Itens obrigatórios zerados esgotam o prato automaticamente. Itens produzíveis (rolls, etc.) só geram alerta. Use "Produzir" para descontar a receita do estoque.</p>
+        </div>
+      </div>
+
+      <div id="inv-alertas"></div>
+
+      <div class="section" id="inventario-section">
+        <div id="inv-lista"><div class="loading">Carregando inventário...</div></div>
+      </div>
+
+    </section>
+
+  </main>
 </div>
 
 <!-- MODAL: NOVO ITEM / EDITAR ITEM -->
@@ -822,7 +809,7 @@ body{ background:#1a0000; color:white; min-height:100vh; }
 
     <div class="modal-field" id="campo-categoria">
       <label>Categoria</label>
-      <input type="text" id="novo-item-categoria" class="section-input" list="categorias-existentes" placeholder="Ex: Hots, Harumaki, Adicionais...">
+      <input type="text" id="novo-item-categoria" class="section-input" list="categorias-existentes" placeholder="Ex: Hots, Harumaki, Bebidas...">
       <datalist id="categorias-existentes">
         <option value="Hots">
         <option value="Hossomaki">
@@ -833,9 +820,8 @@ body{ background:#1a0000; color:white; min-height:100vh; }
         <option value="Sashimi">
         <option value="Adicionais">
         <option value="Bebidas">
-        </option>
       </datalist>
-      <small>Se usar uma categoria já existente (ex: Hots), o item aparece no filtro dessa categoria. Categorias novas aparecem só em "Todos".</small>
+      <small>Se usar uma categoria já existente (ex: Hots), o item aparece no filtro dessa categoria. Categorias novas aparecem só em "Todos". Itens da categoria "Bebidas" ficam no grupo Bebidas aqui no admin.</small>
     </div>
 
     <div class="modal-field" id="campo-adicional-info" style="display:none;">
@@ -859,7 +845,7 @@ body{ background:#1a0000; color:white; min-height:100vh; }
       <label>Tamanhos e Preços</label>
       <small style="margin-bottom:8px; display:block;">Adicione quantos tamanhos desejar (ex: ID "M", Nome "Médio", Preço "25.00").</small>
       <div id="tamanhos-lista-container" style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;"></div>
-      <button class="add-btn" type="button" onclick="adicionarLinhaTamanho()">+ Adicionar Tamanho</button>
+      <button class="ghost-btn" type="button" onclick="adicionarLinhaTamanho()">+ Adicionar tamanho</button>
     </div>
 
     <div class="modal-field">
@@ -903,19 +889,95 @@ body{ background:#1a0000; color:white; min-height:100vh; }
 
 <script>
 // ========================
+// ABAS
+// ========================
+function mostrarAba(nome){
+  document.querySelectorAll('.tab-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.tab === nome));
+  document.querySelectorAll('.tab-panel').forEach(p =>
+    p.classList.toggle('active', p.id === 'tab-' + nome));
+  try { localStorage.setItem('admin_aba', nome); } catch(e){}
+  window.scrollTo({ top: 0 });
+}
+
+document.querySelectorAll('.tab-btn').forEach(b =>
+  b.addEventListener('click', () => mostrarAba(b.dataset.tab)));
+
+(function restaurarAba(){
+  let nome = 'operacional';
+  try { nome = localStorage.getItem('admin_aba') || nome; } catch(e){}
+  if (document.getElementById('tab-' + nome)) mostrarAba(nome);
+})();
+
+// ========================
+// PLACAR DE VENDAS DA SEMANA
+// (ignora pedidos com cliente "teste")
+// ========================
+function formatarBRL(v){
+  return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function renderPlacar(pedidosSemana, pedidosHoje){
+  let lista, rotulo;
+  if (Array.isArray(pedidosSemana)) {
+    lista = pedidosSemana;
+    rotulo = 'Vendas da semana';
+  } else {
+    // A API ainda não devolve a semana: mostra o dia até ela passar a enviar "pedidosSemana"
+    lista = pedidosHoje || [];
+    rotulo = 'Vendas de hoje (a API ainda não envia os pedidos da semana)';
+  }
+
+  const validos = lista.filter(p =>
+    String(p.customer || '').trim().toLowerCase() !== 'teste');
+  const total = validos.reduce((s, p) => s + (Number(p.total) || 0), 0);
+
+  document.getElementById('score-label').textContent = rotulo;
+  document.getElementById('score-valor').textContent = formatarBRL(total);
+  document.getElementById('score-pedidos').textContent = validos.length;
+  document.getElementById('score-ticket').textContent =
+    formatarBRL(validos.length ? total / validos.length : 0);
+}
+
+// ========================
 // CARDÁPIO (itens cadastrados na base de dados)
 // ========================
 let customItems = [];
 let adminToken = localStorage.getItem('admin_token') || null;
 let currentConfig = {};
 
+// ---- utilitários de diagnóstico ----
+function mostrarErroPainel(msg){
+  const box = document.getElementById('painel-erros');
+  if(!box) return;
+  const div = document.createElement('div');
+  div.className = 'inv-alert-box inv-alert-critical';
+  div.textContent = '⚠️ ' + msg;
+  box.appendChild(div);
+}
+
+async function lerJson(res, rotulo){
+  let corpo = null;
+  try { corpo = await res.json(); } catch(e) {}
+  if(!res.ok){
+    throw new Error(`${rotulo}: HTTP ${res.status}` + (corpo && corpo.error ? ' — ' + corpo.error : ''));
+  }
+  return corpo;
+}
+
+// valor seguro para usar dentro de onclick="..." (ids com aspas/apóstrofo não quebram o HTML)
+function jsAttr(v){ return JSON.stringify(String(v)).replace(/"/g, '&quot;'); }
+
 async function loadCustomItems(){
   try {
     const res = await fetch('/api/products');
-    const data = await res.json();
-    customItems = data.items || [];
+    const data = await lerJson(res, 'Cardápio (/api/products)');
+    customItems = Array.isArray(data.items) ? data.items : [];
+    const semId = customItems.filter(i => !i.id).length;
+    if(semId) mostrarErroPainel(`Cardápio: ${semId} item(ns) sem "id" — editar, remover e reordenar não vão funcionar para eles.`);
   } catch(e) {
     console.error('Erro ao carregar itens do cardápio:', e);
+    mostrarErroPainel(e.message);
     customItems = [];
   }
 }
@@ -941,109 +1003,148 @@ async function toggleItemStock(id, isEsgotado){
   }
 }
 
-let draggedItemIndex = null;
+// Define em qual grupo do admin o item aparece
+function grupoDoItem(item){
+  if (item.type === 'adicional') return 'adicionais';
+  const cat = String(item.category || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().trim();
+  if (cat === 'bebidas' || cat === 'bebida') return 'bebidas';
+  return 'pratos'; // pratos e combos
+}
+
+const GRUPOS_CARDAPIO = {
+  pratos:     'Nenhum prato ou combo cadastrado.',
+  adicionais: 'Nenhum adicional cadastrado.',
+  bebidas:    'Nenhuma bebida cadastrada. Cadastre um item com a categoria "Bebidas".',
+};
+
+let draggedItemId = null;
+let draggedGroup = null;
 
 function renderCustomItemsList(){
-  const container = document.getElementById('custom-items-lista');
-  if(!container) return;
+  const grupos = { pratos: [], adicionais: [], bebidas: [] };
+  (customItems || []).forEach(item => grupos[grupoDoItem(item)].push(item));
 
-  if(!customItems || customItems.length === 0){
-    container.innerHTML = '<p style="color:rgba(255,255,255,0.4); font-size:13px;">Nenhum item cadastrado no cardápio ainda.</p>';
-    return;
-  }
+  Object.keys(grupos).forEach(g => {
+    const container = document.getElementById('lista-' + g);
+    const contador = document.getElementById('cnt-' + g);
+    if (!container) return;
+    if (contador) contador.textContent = grupos[g].length;
 
+    container.innerHTML = '';
+    if (grupos[g].length === 0) {
+      container.innerHTML = `<div class="menu-group-empty">${GRUPOS_CARDAPIO[g]}</div>`;
+      return;
+    }
+    grupos[g].forEach(item => container.appendChild(criarLinhaItem(item, g)));
+  });
+}
+
+function criarLinhaItem(item, grupo){
   const tipoLabel = { produto: 'Prato', adicional: 'Adicional', combo: 'Combo' };
   const tipoClass = { produto: 'tipo-produto', adicional: 'tipo-adicional', combo: 'tipo-combo' };
 
-  container.innerHTML = '';
-  customItems.forEach((item, index) => {
-    let badgeAplicaA = '';
-    if (item.type === 'adicional') {
-      if (item.appliesToAll) {
-        badgeAplicaA = '<span class="custom-item-thumb" style="background:#9e050533; color:#e57373;">🌐 Todos os pedidos</span>';
-      } else if (Array.isArray(item.appliesTo) && item.appliesTo.length > 0) {
-        const primeiros = item.appliesTo.slice(0, 2).join(', ');
-        const resto = item.appliesTo.length > 2 ? ` +${item.appliesTo.length - 2}` : '';
-        badgeAplicaA = `<span class="custom-item-thumb" style="background:#9e050533; color:#e57373;">🎯 ${primeiros}${resto}</span>`;
-      }
+  let badgeAplicaA = '';
+  if (item.type === 'adicional') {
+    if (item.appliesToAll) {
+      badgeAplicaA = '<span class="custom-item-thumb" style="background:#c8231b33; color:#ff8a82;">🌐 Todos os pedidos</span>';
+    } else if (Array.isArray(item.appliesTo) && item.appliesTo.length > 0) {
+      const primeiros = item.appliesTo.slice(0, 2).join(', ');
+      const resto = item.appliesTo.length > 2 ? ` +${item.appliesTo.length - 2}` : '';
+      badgeAplicaA = `<span class="custom-item-thumb" style="background:#c8231b33; color:#ff8a82;">🎯 ${primeiros}${resto}</span>`;
     }
-    let precoTexto = item.type === 'adicional' && !(Number(item.price) > 0)
-      ? 'Grátis'
-      : `R$${Number(item.price).toFixed(2)}`;
+  }
 
-    if (item.type === 'produto' && item.isVariable && Array.isArray(item.sizes) && item.sizes.length > 0) {
-      const minP = Math.min(...item.sizes.map(s => s.price));
-      const siglas = item.sizes.map(s => s.id).join(', ');
-      precoTexto = `A partir de R$${minP.toFixed(2)} (${siglas})`;
-    }
-    
-    const isEsgotado = item.esgotado === true;
+  let precoTexto = item.type === 'adicional' && !(Number(item.price) > 0)
+    ? 'Grátis'
+    : `R$${Number(item.price).toFixed(2)}`;
 
-    const el = document.createElement('div');
-    el.className = 'produto-item';
-    el.draggable = true;
-    el.dataset.index = index;
-    if (isEsgotado) el.style.opacity = '0.75';
+  if (item.type === 'produto' && item.isVariable && Array.isArray(item.sizes) && item.sizes.length > 0) {
+    const minP = Math.min(...item.sizes.map(s => s.price));
+    const siglas = item.sizes.map(s => s.id).join(', ');
+    precoTexto = `A partir de R$${minP.toFixed(2)} (${siglas})`;
+  }
 
-    el.innerHTML = `
-      <div style="display:flex; align-items:center; flex:1; min-width:0;">
-        <span class="drag-handle" title="Arraste para reordenar">☰</span>
-        <div class="produto-nome" style="margin-left:4px;">
-          <span style="${isEsgotado ? 'text-decoration:line-through;color:#ff8585;' : ''}">${item.name}</span>
-          <span class="custom-item-thumb ${tipoClass[item.type] || ''}">${tipoLabel[item.type] || item.type}</span>
-          ${badgeAplicaA}
-          <small>${item.category || (item.type === 'combo' ? 'Combos' : 'Adicionais')} · ${precoTexto} · <b style="color:${isEsgotado ? '#ff6b6b' : '#2ecc71'};">${isEsgotado ? 'Fora de estoque (Esgotado)' : 'Em estoque'}</b></small>
-        </div>
+  const isEsgotado = item.esgotado === true;
+
+  const el = document.createElement('div');
+  el.className = 'produto-item';
+  el.draggable = true;
+  el.dataset.id = item.id;
+  if (isEsgotado) el.style.opacity = '0.75';
+
+  el.innerHTML = `
+    <div style="display:flex; align-items:center; flex:1; min-width:0;">
+      <span class="drag-handle" title="Arraste para reordenar">☰</span>
+      <div class="produto-nome" style="margin-left:4px;">
+        <span style="${isEsgotado ? 'text-decoration:line-through;color:#ff8585;' : ''}">${item.name}</span>
+        <span class="custom-item-thumb ${tipoClass[item.type] || ''}">${tipoLabel[item.type] || item.type}</span>
+        ${badgeAplicaA}
+        <small>${item.category || (item.type === 'combo' ? 'Combos' : 'Adicionais')} · ${precoTexto} · <b style="color:${isEsgotado ? '#ff6b6b' : '#4cb782'};">${isEsgotado ? 'Fora de estoque (Esgotado)' : 'Em estoque'}</b></small>
       </div>
-      <div style="display:flex; align-items:center; gap:12px;">
-        <label class="toggle" title="${isEsgotado ? 'Item esgotado (clique para colocar em estoque)' : 'Item em estoque (clique para marcar esgotado)'}">
-          <input type="checkbox" class="danger" ${isEsgotado ? 'checked' : ''}
-            onchange="toggleItemStock('${item.id}', this.checked)">
-          <span class="toggle-slider"></span>
-        </label>
-        <button onclick='abrirModalEditarItem(${JSON.stringify(item.id)})' style="background:none; border:none; color:#9ec5ff; cursor:pointer; font-size:16px;" aria-label="Editar" title="Editar item">✏️</button>
-        <button onclick="removeCustomItem('${item.id}')" style="background:none; border:none; color:#ff6b6b; cursor:pointer; font-size:16px;" aria-label="Remover" title="Remover item">🗑️</button>
-      </div>`;
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <label class="toggle" title="${isEsgotado ? 'Item esgotado (clique para colocar em estoque)' : 'Item em estoque (clique para marcar esgotado)'}">
+        <input type="checkbox" class="danger" ${isEsgotado ? 'checked' : ''}
+          onchange="toggleItemStock(${jsAttr(item.id)}, this.checked)">
+        <span class="toggle-slider"></span>
+      </label>
+      <button onclick='abrirModalEditarItem(${JSON.stringify(item.id)})' style="background:none; border:none; color:#9ec5ff; cursor:pointer; font-size:16px;" aria-label="Editar" title="Editar item">✏️</button>
+      <button onclick="removeCustomItem(${jsAttr(item.id)})" style="background:none; border:none; color:#ff6b6b; cursor:pointer; font-size:16px;" aria-label="Remover" title="Remover item">🗑️</button>
+    </div>`;
 
-    // Eventos de Drag & Drop
-    el.addEventListener('dragstart', (e) => {
-      draggedItemIndex = index;
-      el.classList.add('dragging');
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', index);
-    });
-
-    el.addEventListener('dragend', () => {
-      el.classList.remove('dragging');
-      document.querySelectorAll('.produto-item').forEach(i => i.classList.remove('drag-over'));
-    });
-
-    el.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      if (!el.classList.contains('dragging')) {
-        el.classList.add('drag-over');
-      }
-    });
-
-    el.addEventListener('dragleave', () => {
-      el.classList.remove('drag-over');
-    });
-
-    el.addEventListener('drop', async (e) => {
-      e.preventDefault();
-      el.classList.remove('drag-over');
-      const targetIndex = index;
-      if (draggedItemIndex !== null && draggedItemIndex !== targetIndex) {
-        const movedItem = customItems.splice(draggedItemIndex, 1)[0];
-        customItems.splice(targetIndex, 0, movedItem);
-        renderCustomItemsList();
-        await salvarNovaOrdem();
-      }
-    });
-
-    container.appendChild(el);
+  // Drag & drop — só reordena dentro do mesmo grupo
+  el.addEventListener('dragstart', (e) => {
+    draggedItemId = item.id;
+    draggedGroup = grupo;
+    el.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', item.id);
   });
+
+  el.addEventListener('dragend', () => {
+    el.classList.remove('dragging');
+    document.querySelectorAll('.produto-item').forEach(i => i.classList.remove('drag-over'));
+    draggedItemId = null;
+    draggedGroup = null;
+  });
+
+  el.addEventListener('dragover', (e) => {
+    if (draggedGroup !== grupo) return; // outro grupo: não aceita o drop
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (!el.classList.contains('dragging')) el.classList.add('drag-over');
+  });
+
+  el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+
+  el.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    el.classList.remove('drag-over');
+    if (draggedGroup !== grupo || !draggedItemId || draggedItemId === item.id) return;
+    await reordenarNoGrupo(grupo, draggedItemId, item.id);
+  });
+
+  return el;
+}
+
+// Move o item dentro do grupo e mantém os demais grupos intactos na ordem global
+async function reordenarNoGrupo(grupo, movedId, targetId){
+  const slots = [];
+  customItems.forEach((it, i) => { if (grupoDoItem(it) === grupo) slots.push(i); });
+
+  const lista = slots.map(i => customItems[i]);
+  const from = lista.findIndex(i => i.id === movedId);
+  const to = lista.findIndex(i => i.id === targetId);
+  if (from < 0 || to < 0 || from === to) return;
+
+  const [movido] = lista.splice(from, 1);
+  lista.splice(to, 0, movido);
+  slots.forEach((slotIdx, k) => { customItems[slotIdx] = lista[k]; });
+
+  renderCustomItemsList();
+  await salvarNovaOrdem();
 }
 
 async function salvarNovaOrdem(){
@@ -1310,7 +1411,7 @@ async function salvarNovoItem(){
   }
 
   btn.disabled = true;
-  btn.innerText = itemEditando ? 'Salvando...' : 'Salvando...';
+  btn.innerText = 'Salvando...';
 
   try {
     const url = itemEditando
@@ -1385,32 +1486,50 @@ async function showPanel(){
 }
 
 async function loadData(){
+  const caixa = document.getElementById('painel-erros');
+  if(caixa) caixa.innerHTML = '';
+
+  // 1) config + pedidos (/api/admin)
+  let data = null;
   try {
     const res = await fetch('/api/admin', {
       headers: { 'Authorization': `Bearer ${adminToken}` },
     });
-
     if(res.status === 401){ doLogout(); return; }
-
-    const data = await res.json();
-    currentConfig = data.config;
-
-    // Toggles
-    document.getElementById('toggle-restaurante').checked = data.config.restaurante_aberto ?? true;
-    document.getElementById('toggle-motoboy').checked = data.config.motoboy_on ?? false;
-    document.getElementById('toggle-whatsapp-notif').checked = data.config.whatsapp_notif ?? true;
-
-    // Renderizações
-    await loadCustomItems();
-    renderCustomItemsList();
-    renderMotoboys(data.config.motoboys || []);
-    renderPedidos(data.pedidosHoje || []);
-    await loadPokeConfig();
-    await loadInventory();
-
+    data = await lerJson(res, 'Config e pedidos (/api/admin)');
+    if(!data || !data.config) throw new Error('Config e pedidos (/api/admin): resposta sem o campo "config"');
   } catch(e) {
-    console.error('Erro ao carregar dados:', e);
+    console.error('Erro ao carregar /api/admin:', e);
+    mostrarErroPainel(e.message);
+    data = null;
   }
+
+  if(data){
+    try {
+      currentConfig = data.config;
+      document.getElementById('toggle-restaurante').checked = data.config.restaurante_aberto ?? true;
+      document.getElementById('toggle-motoboy').checked = data.config.motoboy_on ?? false;
+      document.getElementById('toggle-whatsapp-notif').checked = data.config.whatsapp_notif ?? true;
+      renderMotoboys(data.config.motoboys || []);
+    } catch(e) {
+      console.error(e); mostrarErroPainel('Erro ao exibir controles/motoboys: ' + e.message);
+    }
+    try {
+      renderPedidos(data.pedidosHoje || []);
+      renderPlacar(data.pedidosSemana, data.pedidosHoje);
+    } catch(e) {
+      console.error(e); mostrarErroPainel('Erro ao exibir pedidos (algum pedido com campo faltando?): ' + e.message);
+    }
+  }
+
+  // 2) cardápio, poke e inventário carregam de forma independente
+  try { await loadCustomItems(); renderCustomItemsList(); }
+  catch(e) { console.error(e); mostrarErroPainel('Erro ao exibir o cardápio: ' + e.message); }
+
+  try { await loadPokeConfig(); }
+  catch(e) { console.error(e); mostrarErroPainel('Erro ao exibir o Poke: ' + e.message); }
+
+  await loadInventory();
 }
 
 // ========================
@@ -1457,7 +1576,7 @@ function addMotoboy() {
 
   nameInput.value = '';
   phoneInput.value = '';
-  
+
   renderMotoboys(currentConfig.motoboys);
   saveConfig();
 }
@@ -1512,7 +1631,7 @@ function renderPedidos(pedidos){
           }).join(', ')}
         </div>
         <span class="status-badge status-${statusClass}">${p.status}</span>${badgeDesconto}
-        <button onclick="reimprimir(${p.orderId})" style="margin-top:8px;background:#333;border:1px solid rgba(255,255,255,0.15);color:white;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;">🖨️ Reimprimir</button>
+        <div><button class="ghost-btn" onclick="reimprimir(${p.orderId})" style="margin-top:10px;padding:5px 12px;font-size:12px;">🖨️ Reimprimir</button></div>
       </div>`;
   });
 }
@@ -1556,7 +1675,7 @@ async function reimprimirPorNumero() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Erro desconhecido');
     feedback.textContent = `✅ Pedido #${orderId} enviado para impressão!`;
-    feedback.style.color = '#2ecc71';
+    feedback.style.color = '#4cb782';
     feedback.style.display = 'inline';
     input.value = '';
   } catch (e) {
@@ -1580,12 +1699,16 @@ const POKE_GROUP_ORDER = ['arroz', 'proteina', 'salada', 'crocante'];
 let pokeConfig = null;
 
 async function loadPokeConfig(){
+  const vazio = { basePrice: 0, saladaQtd: 2, avisos: [], groups: { arroz: [], proteina: [], salada: [], crocante: [] } };
   try {
     const res = await fetch('/api/poke', { cache: 'no-store' });
-    pokeConfig = await res.json();
+    pokeConfig = await lerJson(res, 'Poke (/api/poke)');
+    if(!pokeConfig.groups) pokeConfig.groups = vazio.groups;
+    if(!Array.isArray(pokeConfig.avisos)) pokeConfig.avisos = [];
   } catch(e) {
     console.error('Erro ao carregar configuração do Poke:', e);
-    pokeConfig = { basePrice: 0, saladaQtd: 2, avisos: [], groups: { arroz: [], proteina: [], salada: [], crocante: [] } };
+    mostrarErroPainel(e.message);
+    pokeConfig = vazio;
   }
   renderPokeConfig();
 }
@@ -1672,7 +1795,7 @@ function renderPokeGroups(){
     box.innerHTML = `
       <h3>${POKE_GROUP_LABELS[groupKey] || groupKey}</h3>
       ${rowsHtml || '<p style="color:rgba(255,255,255,0.4); font-size:13px;">Nenhuma opção cadastrada.</p>'}
-      <button class="add-btn" type="button" style="margin-top:10px;" onclick="pokeAddOption('${groupKey}')">+ Adicionar opção</button>
+      <button class="ghost-btn" type="button" style="margin-top:10px;" onclick="pokeAddOption('${groupKey}')">+ Adicionar opção</button>
     `;
     container.appendChild(box);
   });
@@ -1734,7 +1857,7 @@ async function salvarPokeConfig(){
     erroBox.style.display = 'block';
   } finally {
     btn.disabled = false;
-    btn.innerText = '💾 Salvar Configurações do Poke';
+    btn.innerText = '💾 Salvar configurações do Poke';
   }
 }
 
@@ -1767,42 +1890,58 @@ async function saveConfig(){
 }
 
 // ========================
-// AUTO-RELOAD PEDIDOS A CADA 30s
-// ========================
-
-
-// ========================
 // INVENTÁRIO
 // ========================
 let inventoryItems = [];
 let dishIngredients = {};
+
+function normalizarItens(items){
+  if(Array.isArray(items)) return items;
+  if(items && typeof items === 'object') return Object.entries(items).map(([id, v]) => ({ id, ...v }));
+  return [];
+}
 
 async function loadInventory() {
   try {
     const res = await fetch('/api/inventory', {
       headers: { 'Authorization': `Bearer ${adminToken}` },
     });
-    if (!res.ok) throw new Error('Erro ao carregar inventário');
-    const data = await res.json();
-    inventoryItems = data.items || [];
+    const data = await lerJson(res, 'Inventário (/api/inventory)');
+    inventoryItems = normalizarItens(data.items);
     dishIngredients = data.dishIngredients || {};
-    renderInventoryAlerts(data.alerts || []);
+
+    const semId = inventoryItems.filter(i => !i.id).length;
+    if(semId) mostrarErroPainel(`Inventário: ${semId} ingrediente(s) sem "id" — salvar e produzir não vão funcionar para eles.`);
+
+    renderInventoryAlerts(Array.isArray(data.alerts) ? data.alerts : []);
     renderInventoryList();
   } catch (e) {
+    console.error('Erro ao carregar inventário:', e);
+    mostrarErroPainel(e.message);
     document.getElementById('inv-lista').innerHTML =
-      '<p style="color:#ff6b6b; font-size:13px;">Erro ao carregar inventário.</p>';
+      '<p style="color:#ff6b6b; font-size:13px;">Erro ao carregar inventário (veja o aviso no topo da página).</p>';
   }
 }
 
+// Os avisos aparecem na aba Operacional e na aba Inventário; a aba Inventário ganha um selo com a quantidade
 function renderInventoryAlerts(alerts) {
-  const box = document.getElementById('inv-alertas');
-  if (!alerts.length) { box.innerHTML = ''; return; }
-  box.innerHTML = alerts.map(a => {
-    if (a.type === 'producible_empty') {
-      return `<div class="inv-alert-box inv-alert-critical">⚠️ <b>${a.name}</b> está esgotado — produzir mais para continuar vendendo os pratos relacionados.</div>`;
+  const ehCritico = a => String(a.type || '').includes('empty');
+  const html = alerts.map(a => {
+    const nome = a.name || a.id || 'Ingrediente';
+    if (ehCritico(a)) {
+      return `<div class="inv-alert-box inv-alert-critical">⚠️ <b>${nome}</b> está esgotado — produzir/repor para continuar vendendo os pratos relacionados.</div>`;
     }
-    return `<div class="inv-alert-box inv-alert-warn">🔔 Estoque baixo: <b>${a.name}</b> — ${a.qty} restante(s).</div>`;
+    const resto = (a.qty != null) ? ` — ${a.qty} restante(s)` : '';
+    return `<div class="inv-alert-box inv-alert-warn">🔔 Estoque baixo: <b>${nome}</b>${resto}.</div>`;
   }).join('');
+
+  document.getElementById('inv-alertas').innerHTML = html;
+  document.getElementById('inv-alertas-op').innerHTML = html;
+
+  const badge = document.getElementById('inv-badge');
+  badge.textContent = alerts.length;
+  badge.classList.toggle('show', alerts.length > 0);
+  badge.classList.toggle('warn', alerts.length > 0 && !alerts.some(ehCritico));
 }
 
 function renderInventoryList() {
@@ -1826,13 +1965,13 @@ function renderInventoryList() {
     const isWarn = qty <= alertQty && qty > 0 && !item.optional;
 
     const tag = item.producible
-      ? '<span class="custom-item-thumb" style="background:#9b59b633;color:#9b59b6;">Produzível</span>'
+      ? '<span class="custom-item-thumb" style="background:#9b59b633;color:#b98ae0;">Produzível</span>'
       : item.optional
-        ? '<span class="custom-item-thumb" style="background:#2ecc7133;color:#2ecc71;">Opcional</span>'
+        ? '<span class="custom-item-thumb" style="background:#4cb78233;color:#4cb782;">Opcional</span>'
         : '<span class="custom-item-thumb tipo-produto">Obrigatório</span>';
 
     const produceBtn = item.producible
-      ? `<button class="inv-produce-btn" onclick="produceItem('${item.id}')">▶ Produzir</button>`
+      ? `<button class="inv-produce-btn" onclick="produceItem(${jsAttr(item.id)})">▶ Produzir</button>`
       : '';
 
     const div = document.createElement('div');
@@ -1840,14 +1979,14 @@ function renderInventoryList() {
     div.innerHTML = `
       <div class="inv-nome">
         <span>${item.name}</span> ${tag}
-        <small>${item.unit || ''} · ${isCritical ? '<b style="color:#ff6b6b;">ESGOTADO</b>' : isWarn ? '<b style="color:#f1c40f;">Estoque baixo</b>' : 'OK'}</small>
+        <small>${item.unit || ''} · ${isCritical ? '<b style="color:#ff6b6b;">ESGOTADO</b>' : isWarn ? '<b style="color:#e3a72f;">Estoque baixo</b>' : 'OK'}</small>
       </div>
       <div class="inv-controls">
         <label style="font-size:12px;color:rgba(255,255,255,0.5);">Qtd</label>
         <input type="number" class="inv-qty-input" id="inv-qty-${item.id}" value="${qty}" min="0" step="0.1">
         <label style="font-size:12px;color:rgba(255,255,255,0.5);">Alerta ≤</label>
         <input type="number" class="inv-qty-input" id="inv-alert-${item.id}" value="${alertQty}" min="0" step="1" style="width:60px;">
-        <button class="inv-save-btn" onclick="saveIngredient('${item.id}')">💾</button>
+        <button class="inv-save-btn" onclick="saveIngredient(${jsAttr(item.id)})">💾</button>
         ${produceBtn}
       </div>`;
     container.appendChild(div);
@@ -1861,6 +2000,7 @@ async function saveIngredient(id) {
   const alertQty = parseInt(alertEl.value);
 
   if (isNaN(qty) || qty < 0) { alert('Quantidade inválida.'); return; }
+  if (isNaN(alertQty) || alertQty < 0) { alert('Valor de alerta inválido.'); return; }
 
   try {
     const res = await fetch('/api/inventory?action=update', {
@@ -1872,12 +2012,9 @@ async function saveIngredient(id) {
     if (!res.ok) throw new Error(data.error || 'Erro');
 
     if (data.blocked && data.blocked.length > 0) {
-      const aviso = `⚠️ Atenção: o estoque de um ingrediente está zerado.\nOs seguintes pratos foram marcados como esgotados:\n• ${data.blocked.join('\n• ')}\n\nDeseja atualizar a página de inventário agora?`;
-      if (confirm(aviso)) await loadInventory();
-      else await loadInventory();
-    } else {
-      await loadInventory();
+      alert(`⚠️ Atenção: o estoque de um ingrediente está zerado.\nOs seguintes pratos foram marcados como esgotados:\n• ${data.blocked.join('\n• ')}`);
     }
+    await loadInventory();
   } catch (e) {
     alert('Erro ao salvar: ' + e.message);
   }
@@ -1910,7 +2047,7 @@ async function produceItem(id) {
 // ========================
 if(adminToken){
   showPanel();
-} 
+}
 </script>
 </body>
 </html>
