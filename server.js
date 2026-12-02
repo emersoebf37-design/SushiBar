@@ -126,6 +126,7 @@ const COMBO_COMPOSICAO = {
   "Combo Osaka"     : "1 Temaki Frito Salmao\n16 Hot Roll Phil.\n8 Hot Skin\n1 Refrig. Lata",
   "Combo Shanghai"  : "1 Yakisoba M\n8 Hot Kani\n1 Guaravita",
   "Combo Kawaguchi" : "8 Hot Salmao\n8 Hot Kani\n16 Bolinho Bacalhau\n2 Refrig. Lata",
+  "Combo Kyoto"     : "8 Haruhot c/ couve crispy\n8 hot camarao com camarao  adicional\n8 skin c/ creamcheese extra"
 };
 
 function nomeCurto(nome) {
