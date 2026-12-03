@@ -59,19 +59,57 @@ let filaBeep = Promise.resolve();
 function tocarSom(vezes) {
   if (beepsPendentes >= 4) return;
   beepsPendentes++;
-  // Toca os dois métodos: o beep do console e o .wav do Windows.
-  // Se só um deles funcionar na máquina/PM2, o alerta continua audível.
+
   const script = String.raw`
 $ErrorActionPreference = 'SilentlyContinue'
-$tocou = $false
-try { 1..${vezes} | ForEach-Object { [console]::Beep(1000, 200); Start-Sleep -Milliseconds 100 }; $tocou = $true } catch {}
-$wav = '${WAV_ALERTA.replace(/'/g, "''")}'
-if (Test-Path $wav) {
-  try { $p = New-Object System.Media.SoundPlayer $wav; $p.PlaySync(); $tocou = $true } catch {}
+Add-Type -AssemblyName System.Windows.Forms
+
+# 1) Tenta API nativa MessageBeep via user32.dll (funciona melhor que [console]::Beep em muitos ambientes)
+try {
+  Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern bool MessageBeep(uint uType);' -Name 'Win32Beep' -Namespace 'KaizoraAudio' -PassThru | Out-Null
+} catch {}
+
+$wavCandidatos = @(
+  '${WAV_ALERTA.replace(/'/g, "''")}',
+  'C:\Windows\Media\Windows Notify System Generic.wav',
+  'C:\Windows\Media\Windows Notify.wav',
+  'C:\Windows\Media\Windows Ding.wav',
+  'C:\Windows\Media\chimes.wav',
+  'C:\Windows\Media\notify.wav'
+)
+$wavEncontrado = $wavCandidatos | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+
+1..${vezes} | ForEach-Object {
+  $disparou = $false
+
+  try {
+    [KaizoraAudio.Win32Beep]::MessageBeep(0x00000040) | Out-Null
+    $disparou = $true
+  } catch {}
+
+  try {
+    [console]::Beep(1000, 200)
+    $disparou = $true
+  } catch {}
+
+  if ($wavEncontrado) {
+    try {
+      $p = New-Object System.Media.SoundPlayer $wavEncontrado
+      $p.PlaySync()
+      $disparou = $true
+    } catch {}
+  }
+
+  if (-not $disparou) {
+    try {
+      [System.Media.SystemSounds]::Exclamation.Play()
+    } catch {}
+  }
+
+  Start-Sleep -Milliseconds 250
 }
-if (-not $tocou) {
-  1..${vezes} | ForEach-Object { [System.Media.SystemSounds]::Exclamation.Play(); Start-Sleep -Milliseconds 700 }
-}`;
+`;
+
   filaBeep = filaBeep
     .then(() => executarPowerShell(script, 'som', { timeoutMs: 15000 }))
     .finally(() => { beepsPendentes--; });
