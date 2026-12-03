@@ -10,1277 +10,577 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Syne:wght@600;700&display=swap" rel="stylesheet">
 
 <style>
+/* ==========================================================
+   KAIZORA — site do cliente (mobile first)
+   Cole dentro do <style> do <head>, no lugar do CSS antigo.
+   Todas as classes que o JavaScript usa foram mantidas.
+   ========================================================== */
 
-*{
-  margin:0;
-  padding:0;
-  box-sizing:border-box;
-  font-family:Arial,sans-serif;
+:root{
+  --brand:#9e0505;
+  --brand-hover:#c20707;
+  --brand-dark:#6b0505;
+  --brand-deep:#410202;
+  --bg:#faf6f3;
+  --surface:#ffffff;
+  --text:#1d1412;
+  --muted:#6f625e;
+  --line:#ece4df;
+  --ok:#008a2e;
+  --danger:#b30000;
+  --radius:16px;
+  --radius-lg:22px;
+  --shadow-sm:0 1px 2px rgba(60,20,10,.06), 0 4px 14px rgba(60,20,10,.06);
+  --shadow-md:0 10px 30px rgba(60,20,10,.14);
+  --tabbar-h:64px;
+  --font:'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 }
+
+/* ========================= */
+/* BASE */
+/* ========================= */
+
+*{ margin:0; padding:0; box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; }
 
 body{
-  background:#ffff;
-  color:white;
-  display:flex;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.45;
   min-height:100vh;
-  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+button, input, select, textarea{ font:inherit; }
+button{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
+img{ display:block; max-width:100%; }
+
+:focus-visible{ outline:2px solid var(--brand); outline-offset:2px; }
+
+.page{ display:none; }
+
+@media (prefers-reduced-motion:reduce){
+  *{ transition:none !important; }
+  .order-status-icon{ animation:none !important; }
 }
 
 /* ========================= */
-/* SIDEBAR DESKTOP */
+/* LAYOUT — MOBILE (padrão) */
 /* ========================= */
 
-.sidebar{
-  width:270px;
-  background:#410202;
-  padding:30px 20px;
-  padding-top:0;
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-  position:sticky;
-  top:0;
-  height:100vh!important;
-  overflow-x: hidden;
-  overflow-y:hidden!important;
+.sidebar{ display:none; }
+
+.main{
+  padding:16px 16px calc(var(--tabbar-h) + 100px + env(safe-area-inset-bottom));
 }
 
-.logo{
-  font-size:42px;
-  font-weight:bold;
-  margin-bottom:40px;
-}
-
-.menu{
-  display:flex;
-  flex-direction:column;
-  gap:15px;
-}
-
-.menu-item{
-  width:100%;
-  background:rgba(255,255,255,0.06);
-  border:1px solid rgba(255,255,255,0.08);
-  color:white;
+/* Cabeçalho da loja */
+.mobile-header{
   display:flex;
   align-items:center;
   gap:14px;
-  font-size:18px;
+  margin:-16px -16px 18px;
+  padding:24px 18px 22px;
+  background:linear-gradient(160deg, var(--brand-deep), #5a0606);
+  color:#fff;
+  border-radius:0 0 26px 26px;
+}
+
+.mobile-logo{
+  width:68px;
+  height:68px;
+  flex-shrink:0;
+  border-radius:50%;
+  object-fit:cover;
+  border:3px solid rgba(255,255,255,.22);
+}
+
+.mobile-header-content h1{
+  font-size:24px;
+  line-height:1.1;
+  letter-spacing:-.4px;
+}
+
+.mobile-header-content p{
+  margin-top:2px;
+  font-size:14px;
+  color:rgba(255,255,255,.75);
+}
+
+.hours-chip{
+  display:inline-block;
+  margin-top:8px;
+  padding:4px 10px;
+  border-radius:999px;
+  background:rgba(255,255,255,.14);
+  font-size:12px;
   font-weight:600;
-  padding:16px 18px;
-  border-radius:16px;
-  cursor:pointer;
-  transition:0.25s ease;
-  backdrop-filter: blur(6px);
-  position:relative;
 }
 
-.menu-item:hover{
-  background:rgba(255,255,255,0.15);
-  transform:translateX(6px);
-  box-shadow:0 8px 20px rgba(0,0,0,0.25);
-}
-
-.menu-item:active{
-  transform:translateX(3px) scale(0.98);
-}
-
-.menu-item::before{
-  content:'';
-  position:absolute;
-  left:0;
-  top:10px;
-  bottom:10px;
-  width:4px;
-  border-radius:10px;
-  background:transparent;
-  transition:0.25s;
-}
-
-.menu-item:hover::before{
-  background:#ffffff;
-}
-
-/* ========================= */
-/* MAIN */
-/* ========================= */
-
-.main{
-  flex:1;
-  min-width:0;
-  overflow-y:auto;
-  overflow-x:hidden;
-  height:100vh;
-  padding:30px;
-  background:#ffffff;
-}
-
+/* Barra de navegação inferior */
 .mobile-topbar{
-  display:none;
+  position:fixed;
+  left:0; right:0; bottom:0;
+  z-index:9000;
+  background:var(--surface);
+  border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);
 }
 
 .mobile-menu{
-  display:none;
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
 }
 
-.cart-mobile-actions{
-  display:none;
-  gap:12px;
-  margin-top:20px;
+.mobile-menu button{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  height:var(--tabbar-h);
+  background:none;
+  border:0;
+  color:var(--muted);
+  font-size:12px;
+  font-weight:600;
+  transition:color .2s;
 }
 
-@media(max-width:900px){
-    .mobile-topbar{
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    position:fixed;
-    bottom:0;
-    left:0;
-    width:100%;
-    background:#6b0505;
-    padding:12px 10px;
-    z-index:9999;
-    border-top:1px solid rgba(255,255,255,0.1);
-    }
+.mobile-menu button .tab-ico{ font-size:21px; line-height:1; }
+.mobile-menu button.active{ color:var(--brand); }
 
-    .mobile-menu{
-    width:100%;
-    display:flex;
-    justify-content:space-around;
-    align-items:center;
-    gap:10px;
-    }
+/* Botão flutuante do carrinho */
+#mobile-cart-btn{
+  position:fixed;
+  right:16px;
+  bottom:calc(var(--tabbar-h) + 14px + env(safe-area-inset-bottom));
+  z-index:8999;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:52px;
+  padding:0 18px;
+  border:0;
+  border-radius:999px;
+  background:var(--brand);
+  color:#fff;
+  font-size:16px;
+  font-weight:700;
+  box-shadow:0 10px 26px rgba(158,5,5,.38);
+  transition:transform .15s, background .2s;
+}
 
-    .mobile-menu button{
-    flex:1;
-    background:transparent;
-    color:white;
-    border:none;
-    padding:14px 8px;
-    border-radius:12px;
-    font-size:14px;
-    cursor:pointer;
-    transition:0.2s;
-    }
+#mobile-cart-btn:active{ transform:scale(.96); }
 
-    .mobile-menu button:hover{
-    background:rgba(255,255,255,0.1);
-    }
-
-  .main{
-    padding-bottom:110px;
-  }
-
-  .cart-mobile-actions{
-    display:flex !important;
-  }
-
-  .cart-mobile-actions .finish-order-btn{
-    flex:1;
-    margin-top:0;
-  }
+#mobile-cart-count{
+  display:grid;
+  place-items:center;
+  min-width:24px;
+  height:24px;
+  padding:0 6px;
+  border-radius:12px;
+  background:#fff;
+  color:var(--brand);
+  font-size:13px;
+  font-weight:800;
 }
 
 /* ========================= */
-/* RECOMMENDATIONS */
+/* COMBOS */
 /* ========================= */
 
-.recommendations{
-  background:#3a0101ee;
-  padding:25px;
-  border-radius:25px;
-  margin-bottom:25px;
-}
+.recommendations{ margin-bottom:6px; }
 
-.recommendations h2{
-  font-size:36px;
-  margin-bottom:20px;
+.recommendations h2,
+.section-title{
+  margin-bottom:12px;
+  font-size:20px;
+  font-weight:800;
+  letter-spacing:-.3px;
 }
 
 .recommendation-list{
   display:flex;
-  gap:20px;
+  gap:12px;
+  margin:0 -16px;
+  padding:2px 16px 14px;
   overflow-x:auto;
   overflow-y:hidden;
-  padding-bottom:10px;
-  scroll-behavior:smooth;
+  scroll-snap-type:x mandatory;
+  scroll-padding:0 16px;
+  scrollbar-width:none;
 }
-
-.recommendation-list::-webkit-scrollbar{
-  height:8px;
-}
-
-.recommendation-list::-webkit-scrollbar-thumb{
-  background:rgba(255,255,255,0.3);
-  border-radius:20px;
-}
+.recommendation-list::-webkit-scrollbar{ display:none; }
 
 .recommendation-card{
-  min-width:320px;
-  flex-shrink:0;
-  background:white;
-  color:black;
-  border-radius:18px;
-  padding:15px;
+  flex:0 0 min(310px, 84%);
+  scroll-snap-align:start;
   display:flex;
-  gap:15px;
   align-items:center;
+  gap:12px;
+  padding:12px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow-sm);
   cursor:pointer;
-  transition:0.2s;
+  transition:transform .2s, box-shadow .2s;
 }
 
-.recommendation-card:hover{
-  transform:scale(1.02);
-}
+.recommendation-card:active{ transform:scale(.98); }
 
 .recommendation-card img{
-  width:70px;
-  height:70px;
+  width:72px;
+  height:72px;
+  flex-shrink:0;
   object-fit:cover;
-  border-radius:14px;
+  border-radius:12px;
 }
 
 /* ========================= */
-/* MENU CONTAINER */
+/* CATEGORIAS */
 /* ========================= */
 
-.menu-container{
-  background:#420101;
-  color:black;
-  border-radius:25px;
-  padding:30px;
-}
-
-/* ========================= */
-/* CATEGORIES */
-/* ========================= */
+.menu-content{ display:flex; flex-direction:column; gap:14px; min-width:0; }
 
 .categories{
+  position:sticky;
+  top:0;
+  z-index:40;
   display:flex;
-  gap:15px;
+  gap:8px;
+  margin:0 -16px;
+  padding:10px 16px;
   overflow-x:auto;
-  padding-bottom:10px;
-  margin-bottom:30px;
+  background:rgba(250,246,243,.94);
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+  scrollbar-width:none;
 }
-
-.categories::-webkit-scrollbar{
-  height:6px;
-}
+.categories::-webkit-scrollbar{ display:none; }
 
 .category-card{
-  min-width:120px;
-  background:#fffffff6;
-  border:none;
-  border-radius:18px;
-  padding:20px;
-  cursor:pointer;
-  transition:0.2s;
-}
-
-.category-card:hover{
-  transform:translateY(-3px);
-}
-
-.category-icon{
+  flex:0 0 auto;
+  min-width:0;
   display:flex;
-  justify-content:center;
   align-items:center;
-  margin-bottom:10px;
+  gap:8px;
+  padding:6px 14px 6px 6px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:999px;
+  font-size:14px;
+  font-weight:600;
+  color:var(--text);
+  transition:background .2s, color .2s, border-color .2s;
 }
 
-.category-icon img{
-  width:52px;
-  height:52px;
-  object-fit:contain;
-  transition:0.25s;
+.category-card:hover{ border-color:#d9c5bf; }
+
+.category-card.active,
+.category-card.selected{
+  background:var(--brand);
+  border-color:var(--brand);
+  color:#fff;
 }
 
-.category-card:hover .category-icon img{
-  transform:scale(1.08) rotate(-4deg);
-}
-
-.category-name{
-  font-size:16px;
-}
+.category-icon{ display:flex; align-items:center; justify-content:center; margin:0; }
+.category-icon img{ width:30px; height:30px; object-fit:contain; border-radius:50%; }
+.category-name{ font-size:14px; white-space:nowrap; }
 
 /* ========================= */
-/* PRODUCTS */
+/* PRODUTOS */
 /* ========================= */
 
 .products{
   display:grid;
-  grid-template-columns:repeat(3, minmax(0,1fr));
-  gap:25px;
-  padding-right:0;
-}
-
-.products::-webkit-scrollbar{
-  width:8px;
-}
-
-.products::-webkit-scrollbar-thumb{
-  background:#ffffff;
-  border-radius:20px;
+  grid-template-columns:1fr;
+  gap:12px;
 }
 
 .product-card{
-  background:white;
-  border-radius:25px;
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 112px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
   overflow:hidden;
-  display:flex;
-  flex-direction:column;
-  min-height:450px;
+  box-shadow:var(--shadow-sm);
+  transition:transform .2s, box-shadow .2s;
 }
 
-.product-card img{
-  width:100%;
-  height:240px;
+.product-card > img{
+  grid-column:2;
+  grid-row:1;
+  width:112px;
+  height:100%;
+  min-height:132px;
   object-fit:cover;
 }
 
 .product-content{
-  padding:20px;
+  grid-column:1;
+  grid-row:1;
+  min-width:0;
   display:flex;
   flex-direction:column;
-  flex:1;
+  padding:14px;
 }
 
 .product-content h3{
-  font-size:30px;
-  margin-bottom:10px;
+  margin-bottom:4px;
+  font-size:16px;
+  font-weight:700;
+  line-height:1.25;
 }
 
 .product-content p{
-  color:#555;
   flex:1;
-  margin-bottom:15px;
+  margin-bottom:10px;
+  font-size:13px;
+  line-height:1.45;
+  color:var(--muted);
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
 }
 
-.price{
-  font-size:28px;
-  font-weight:bold;
+.price{ font-size:17px; font-weight:800; }
+
+.tempo-preparo{
+  margin-top:4px;
+  font-size:12px;
+  font-weight:600;
+  color:var(--muted);
 }
 
 .add-cart-btn{
-  margin-top:20px;
-  border:none;
-  background:#9e0505;
-  color:white;
-  padding:15px;
-  border-radius:14px;
-  cursor:pointer;
-  font-size:16px;
+  align-self:flex-start;
+  min-height:40px;
+  margin-top:10px;
+  padding:0 18px;
+  border:0;
+  border-radius:10px;
+  background:var(--brand);
+  color:#fff;
+  font-size:14px;
+  font-weight:700;
+  transition:background .2s, transform .15s;
 }
 
-.add-cart-btn:hover{
-  background:#c20707;
-  transform:translateY(-2px);
-  box-shadow:0 6px 15px rgba(158, 5, 5, 0.25);
+.add-cart-btn:hover{ background:var(--brand-hover); }
+.add-cart-btn:active{ transform:scale(.97); }
+
+/* botão fora do .product-content (caso o JS gere assim) */
+.product-card > .add-cart-btn{ grid-column:1 / -1; margin:0 14px 14px; }
+
+.esgotado-overlay{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:rgba(255,255,255,.68);
 }
 
-.add-cart-btn:active{
-  transform:translateY(0px) scale(0.98);
+.esgotado-badge{
+  padding:6px 16px;
+  border-radius:8px;
+  background:var(--danger);
+  color:#fff;
+  font-size:14px;
+  font-weight:800;
+  letter-spacing:1.5px;
+  transform:rotate(-8deg);
+  box-shadow:0 4px 14px rgba(0,0,0,.25);
+}
+
+.product-card.esgotado > img{ filter:grayscale(1); }
+
+.product-card.esgotado .add-cart-btn{
+  background:#b9b0ac;
+  cursor:not-allowed;
+  pointer-events:none;
 }
 
 /* ========================= */
-/* CART */
+/* CARRINHO — tela cheia no mobile */
 /* ========================= */
 
 .cart-container{
-  background:white;
-  color:black;
-  padding:25px;
-  border-radius:25px;
-  margin-bottom:30px;
-}
-
-.cart-container h2{
-  margin-bottom:20px;
-}
-
-#cart-items{
-  overflow-y:auto;
-  max-height:55vh;
-  padding-right:6px;
+  position:fixed;
+  inset:0;
+  z-index:99999;
   display:flex;
   flex-direction:column;
-  gap:10px;
+  background:var(--bg);
+  color:var(--text);
+  transform:translateY(100%);
+  visibility:hidden;
+  transition:transform .3s ease, visibility 0s linear .3s;
 }
 
-.cart-item{
-  background:#f3f3f3;
-  padding:15px 18px;
-  border-radius:15px;
+.cart-container.active{
+  transform:none;
+  visibility:visible;
+  transition:transform .3s ease;
+}
+
+.cart-head{
+  flex-shrink:0;
   display:flex;
-  justify-content:space-between;
   align-items:center;
-  width:100%;
-  min-height:72px;
+  justify-content:space-between;
+  padding:14px 18px;
+  background:var(--surface);
+  border-bottom:1px solid var(--line);
+}
+
+.cart-head h2{ font-size:20px; font-weight:800; }
+
+.cart-close-x{
+  width:40px;
+  height:40px;
+  border:0;
+  border-radius:50%;
+  background:var(--bg);
+  color:var(--text);
+  font-size:18px;
+}
+
+.cart-body{
+  flex:1;
+  overflow-y:auto;
+  padding:16px 18px;
+  -webkit-overflow-scrolling:touch;
+}
+
+.cart-footer{
+  flex-shrink:0;
+  padding:14px 18px calc(14px + env(safe-area-inset-bottom));
+  background:var(--surface);
+  border-top:1px solid var(--line);
+  box-shadow:0 -8px 24px rgba(60,20,10,.06);
+}
+
+#entrega-info{
+  margin-bottom:14px;
+  padding:12px 14px;
+  background:#fff;
+  border:1px solid var(--line);
+  border-left:4px solid var(--brand);
+  border-radius:12px;
+  font-size:14px;
+  line-height:1.7;
+  color:#444;
+}
+
+#cart-items{ display:flex; flex-direction:column; gap:10px; }
+
+.cart-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:68px;
+  padding:12px 14px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:14px;
 }
 
 .trash-btn{
-  background:#b30000;
-  border:none;
-  color:white;
-  width:45px;
-  height:45px;
+  flex-shrink:0;
+  width:40px;
+  height:40px;
+  border:0;
+  border-radius:10px;
+  background:var(--danger);
+  color:#fff;
+}
+
+.cart-total-row{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  font-size:15px;
+  color:var(--muted);
+}
+
+.cart-total-row strong{ font-size:24px; font-weight:800; color:var(--text); }
+
+#entrega-detalhe{ margin-top:2px; font-size:13px; color:var(--muted); }
+
+#payment-warning{
+  margin-top:6px;
+  font-size:14px;
+  font-weight:700;
+  color:var(--ok);
+}
+
+#payment-method{
+  width:100%;
+  height:50px;
+  margin-top:12px;
+  padding:0 14px;
+  background:var(--surface);
+  border:1.5px solid var(--line);
   border-radius:12px;
-  cursor:pointer;
+  font-size:16px;
+}
+
+#aviso-fechado{
+  margin-top:12px;
+  padding:12px 14px;
+  background:#fff0f0;
+  border-left:4px solid var(--brand);
+  border-radius:10px;
+  font-size:13px;
+  font-weight:700;
+  line-height:1.5;
+  color:var(--brand);
 }
 
 .finish-order-btn{
-  margin-top:20px;
-  border:none;
-  background:#9e0505;
-  color:white;
-  padding:15px 20px;
+  width:100%;
+  min-height:52px;
+  margin-top:12px;
+  padding:0 20px;
+  border:0;
   border-radius:14px;
-  cursor:pointer;
-}
-
-.finish-order-btn:hover{
-  background:#c20707;
-  transform:translateY(-2px);
-  box-shadow:0 6px 15px rgba(158, 5, 5, 0.25);
-}
-
-.finish-order-btn:active{
-  transform:translateY(0px) scale(0.98);
-}
-
-/* ========================= */
-/* PAGE */
-/* ========================= */
-
-.page{
-  display:none;
-}
-
-/* ========================= */
-/* ACCOUNT PAGE — REVAMP */
-/* ========================= */
-
-.account-page{
-  font-family:'DM Sans', sans-serif;
-  color:#1a1208;
-}
-
-.acc-card{
-  max-width:620px;
-  background:#fff;
-  border-radius:28px;
-  overflow:hidden;
-  box-shadow:0 2px 0 rgba(0,0,0,0.06), 0 12px 40px rgba(0,0,0,0.08);
-}
-
-.acc-banner{
-  background:#420202;
-  padding:32px 32px 28px;
-  display:flex;
-  align-items:center;
-  gap:18px;
-}
-
-.acc-avatar{
-  width:62px; height:62px;
-  border-radius:50%;
-  background:#6b0505;
-  border:3px solid rgba(255,255,255,0.18);
-  display:flex; align-items:center; justify-content:center;
-  font-family:'Syne', sans-serif;
-  font-size:26px; font-weight:700;
-  color:rgba(255,255,255,0.85);
-  letter-spacing:-1px;
-  flex-shrink:0;
-}
-
-.acc-banner-text h1{
-  font-family:'Syne', sans-serif;
-  font-size:24px; font-weight:700;
+  background:var(--brand);
   color:#fff;
-  letter-spacing:-.4px;
-  line-height:1.1;
-}
-
-.acc-banner-text p{
-  font-size:13px;
-  color:rgba(255,255,255,0.5);
-  margin-top:4px;
-}
-
-.acc-body{
-  padding:32px;
-  display:flex;
-  flex-direction:column;
-  gap:28px;
-}
-
-.acc-section-label{
-  font-family:'Syne', sans-serif;
-  font-size:11px;
-  font-weight:600;
-  letter-spacing:.12em;
-  text-transform:uppercase;
-  color:#9e5a5a;
-  margin-bottom:14px;
-}
-
-.acc-field-group{
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-}
-
-.acc-field-row{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  gap:12px;
-}
-
-.acc-field{
-  display:flex;
-  flex-direction:column;
-  gap:5px;
-}
-
-.acc-field label{
-  font-size:12px;
-  font-weight:500;
-  color:#7a5a5a;
-  letter-spacing:.03em;
-}
-
-.acc-field input{
-  height:46px;
-  border:1.5px solid #e8ddd8;
-  border-radius:12px;
-  padding:0 14px;
-  font-family:'DM Sans', sans-serif;
-  font-size:15px;
-  color:#1a1208;
-  background:#fdfaf8;
-  outline:none;
-  transition:.2s;
-  width:100%;
-}
-
-.acc-field input:focus{
-  border-color:#9e0505;
-  background:#fff;
-  box-shadow:0 0 0 3px rgba(158,5,5,0.08);
-}
-
-.acc-field input::placeholder{
-  color:#c4b5b0;
-}
-
-.acc-field input[readonly]{
-  color:#888;
-  background:#f5f0ee;
-  cursor:default;
-}
-
-.acc-cep-wrapper{
-  position:relative;
-}
-
-.acc-cep-wrapper input{
-  padding-right:48px;
-}
-
-.acc-cep-spinner{
-  position:absolute;
-  right:14px;
-  top:50%;
-  transform:translateY(-50%);
-  width:18px; height:18px;
-  border:2px solid #e0d0d0;
-  border-top-color:#9e0505;
-  border-radius:50%;
-  animation:accSpin .7s linear infinite;
-  display:none;
-}
-
-.acc-cep-spinner.active{ display:block; }
-
-.acc-cep-ok{
-  position:absolute;
-  right:14px; top:50%;
-  transform:translateY(-50%);
-  font-size:18px;
-  display:none;
-}
-
-.acc-cep-ok.active{ display:block; }
-
-.acc-manual-toggle{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin-top:4px;
-  cursor:pointer;
-  user-select:none;
-  width:fit-content;
-}
-
-.acc-manual-toggle input[type=checkbox]{
-  display:none;
-}
-
-.acc-toggle-track{
-  width:38px; height:22px;
-  background:#e0d4d4;
-  border-radius:999px;
-  position:relative;
-  transition:.2s;
-  flex-shrink:0;
-}
-
-.acc-toggle-thumb{
-  width:16px; height:16px;
-  background:#fff;
-  border-radius:50%;
-  position:absolute;
-  top:3px; left:3px;
-  transition:.2s;
-  box-shadow:0 1px 4px rgba(0,0,0,0.2);
-}
-
-.acc-manual-toggle input:checked + .acc-toggle-track{
-  background:#9e0505;
-}
-
-.acc-manual-toggle input:checked + .acc-toggle-track .acc-toggle-thumb{
-  left:19px;
-}
-
-.acc-manual-toggle span{
-  font-size:13px;
-  color:#7a5a5a;
-  font-weight:500;
-}
-
-.acc-cep-error{
-  font-size:12px;
-  color:#c0392b;
-  margin-top:2px;
-  display:none;
-}
-
-.acc-cep-error.active{ display:block; }
-
-.acc-divider{
-  height:1px;
-  background:#f0e8e4;
-}
-
-.acc-save-btn{
-  width:100%;
-  height:52px;
-  background:#9e0505;
-  color:#fff;
-  font-family:'Syne', sans-serif;
   font-size:16px;
-  font-weight:600;
-  letter-spacing:.02em;
-  border:none;
-  border-radius:14px;
-  cursor:pointer;
-  transition:.2s;
-  display:flex;
-  align-items:center;
-  justify-content:center;
+  font-weight:800;
+  transition:background .2s, transform .15s, box-shadow .2s;
 }
 
-.acc-save-btn:hover{
-  background:#c20707;
-  transform:translateY(-2px);
-  box-shadow:0 8px 20px rgba(158,5,5,0.25);
-}
+.finish-order-btn:hover{ background:var(--brand-hover); box-shadow:0 8px 20px rgba(158,5,5,.25); }
+.finish-order-btn:active{ transform:scale(.98); }
 
-.acc-save-btn:active{
-  transform:translateY(0) scale(.98);
-}
+.cart-mobile-actions{ display:flex; }
+#desktop-finish-btn{ display:none; }
 
-.acc-toast{
-  position:fixed;
-  bottom:30px; left:50%;
-  transform:translateX(-50%) translateY(20px);
-  background:#1a1208;
-  color:#fff;
-  font-size:14px;
-  padding:12px 24px;
-  border-radius:999px;
-  opacity:0;
-  transition:.3s;
-  pointer-events:none;
-  white-space:nowrap;
-  z-index:99999;
-  font-family:'DM Sans', sans-serif;
-}
-
-.acc-toast.show{
-  opacity:1;
-  transform:translateX(-50%) translateY(0);
-}
-
-@keyframes accSpin{ to{ transform:translateY(-50%) rotate(360deg); } }
-
-@media(max-width:560px){
-  .acc-field-row{ grid-template-columns:1fr; }
-  .acc-body{ padding:24px 20px; }
-  .acc-banner{ padding:24px 20px 20px; }
-}
-
-/* ========================= */
-/* ORDERS PAGE */
-/* ========================= */
-
-.orders-page{
-  background:#f6f6f6;
-  color:black;
-  padding:30px;
-  border-radius:25px;
-}
-
-.order-history{
-  display:flex;
-  flex-direction:column;
-  gap:20px;
-}
-
-.order-card{
-  background:white;
-  padding:20px;
-  border-radius:18px;
-}
-
-/* ========================= */
-/* MOBILE */
-/* ========================= */
-
-@media(max-width:900px){
-  body{
-    flex-direction:column;
-    overflow:auto;
-  }
-
-  .sidebar{
-    display:none;
-  }
-
-  .mobile-topbar{
-    display:flex;
-    position:fixed;
-    bottom:0;
-    left:0;
-    width:100%;
-    background:#490f00c5;
-    padding:12px 10px;
-    z-index:9999;
-    border-top:1px solid rgba(255,255,255,0.1);
-  }
-
-  .mobile-menu{
-    width:100%;
-    display:flex;
-    justify-content:space-around;
-    align-items:center;
-    gap:10px;
-  }
-
-  .mobile-menu button{
-    flex:1;
-    background:transparent;
-    color:white;
-    border:none;
-    padding:14px 8px;
-    border-radius:12px;
-    font-size:14px;
-    cursor:pointer;
-  }
-
-  .main{
-    height:auto;
-    overflow:visible;
-    padding:15px;
-    padding-bottom:110px;
-  }
-
-  .products{
-    grid-template-columns:1fr;
-    max-height:none;
-    overflow:visible;
-  }
-
-  .product-card{
-    min-height:auto;
-  }
-
-  .cart-item{
-    min-width:100%;
-  }
-}
-
-/* ========================= */
-/* MODAL */
-/* ========================= */
-
-.modal-overlay{
-  position:fixed;
-  top:0;
-  left:0;
-  width:100%;
-  height:100%;
-  background:rgba(255, 255, 255, 0.7);
-  display:none;
-  justify-content:center;
-  align-items:center;
-  z-index:99999;
-  padding:20px;
-}
-
-.modal-box{
-  background:white;
-  color:black;
-  width:100%;
-  max-width:450px;
-  max-height:85vh;
-  overflow-y:auto;
-  -webkit-overflow-scrolling:touch;
-  border-radius:25px;
-  padding:30px;
-  animation:modalShow 0.2s ease;
-}
-
-.modal-box h2{
-  margin-bottom:25px;
-  font-size:30px;
-}
-
-.modal-box p{
-  margin-bottom:12px;
-  font-size:18px;
-}
-
-.modal-total{
-  font-size:32px;
-  font-weight:bold;
-  margin:25px 0;
-}
-
-.modal-buttons{
-  display:flex;
-  gap:15px;
-  margin-top:30px;
-}
-
-.modal-buttons button{
-  flex:1;
-  border:none;
-  padding:16px;
-  border-radius:14px;
-  cursor:pointer;
-  font-size:16px;
-  font-weight:bold;
-}
-
-.modal-cancel{
-  background:#ddd;
-}
-
-.modal-confirm{
-  background:#9e0505;
-  color:white;
-}
-
-@keyframes modalShow{
-  from{ transform:scale(0.9); opacity:0; }
-  to{ transform:scale(1); opacity:1; }
-}
-
-/* ========================= */
-/* STATUS COLORS */
-/* ========================= */
-
-.status-delivered{
-  background:#d4ffd4 !important;
-  border:2px solid #59c759;
-}
-
-.status-delivery{
-  background:#ffe3b3 !important;
-  border:2px solid #ff9800;
-}
-
-.order-status-row{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin-bottom:15px;
-}
-
-.order-status-icon{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  font-size:32px;
-  background:transparent !important;
-  width:auto !important;
-  height:auto !important;
-  border-radius:0 !important;
-  padding:0 !important;
-  box-shadow:none !important;
-}
-
-.icon-received{ animation:statusPulse 2s infinite; }
-.icon-preparing{ animation:statusSpin 3s linear infinite; }
-.icon-out{ animation:statusMove 1s infinite alternate; }
-.icon-done{ animation:statusPop 1s infinite alternate; }
-
-@keyframes statusPulse{
-  0%{ transform:scale(1); }
-  50%{ transform:scale(1.1); }
-  100%{ transform:scale(1); }
-}
-
-@keyframes statusSpin{
-  from{ transform:rotate(0deg); }
-  to{ transform:rotate(360deg); }
-}
-
-@keyframes statusMove{
-  from{ transform:translateX(0); }
-  to{ transform:translateX(6px); }
-}
-
-@keyframes statusPop{
-  from{ transform:scale(1); }
-  to{ transform:scale(1.12); }
-}
-
-/* ========================= */
-/* MOBILE CART BUTTON */
-/* ========================= */
-
-#mobile-cart-btn{
-  display:none;
-}
-
-@media(max-width:900px){
-  #mobile-cart-btn{
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:8px;
-    position:fixed;
-    bottom:85px;
-    right:18px;
-    z-index:9999;
-    border:none;
-    background:#9e0505;
-    color:white;
-    padding:14px 18px;
-    border-radius:999px;
-    font-size:18px;
-    font-weight:bold;
-    box-shadow:0 8px 25px rgba(0,0,0,0.3);
-    cursor:pointer;
-  }
-
-  #mobile-cart-count{
-    background:white;
-    color:#9e0505;
-    min-width:24px;
-    height:24px;
-    border-radius:50%;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-size:14px;
-    font-weight:bold;
-    padding:2px;
-  }
-}
-
-/* ========================= */
-/* MOBILE HEADER */
-/* ========================= */
-
-.mobile-header{
-  display:none;
-}
-
-@media(max-width:900px){
-  .mobile-header{
-    display:flex;
-    flex-direction:column;
-    overflow:hidden;
-    border-radius:0 0 28px 28px;
-    margin:-15px -15px 20px -15px;
-    background:#ffffff;
-    box-shadow:0 8px 25px rgba(0,0,0,0.25);
-  }
-
-  .mobile-logo{
-    width:100%;
-    height:220px;
-    object-fit:cover;
-  }
-
-  .mobile-header-content{
-    padding:20px;
-  }
-
-  .mobile-header-content h1{
-    font-size:34px;
-    margin-bottom:8px;
-    color:white;
-  }
-
-  .mobile-header-content p{
-    color:rgba(0, 0, 0, 0.8);
-    font-size:16px;
-  }
-}
-
-#combo-modal-img{
-  animation: modalShow 0.2s ease;
-}
-
-@media(min-width:1200px){
-  .main{
-    padding:40px;
-  }
-
-  .recommendations{
-    padding:35px;
-    border-radius:32px;
-    box-shadow:0 10px 30px rgba(0,0,0,0.08);
-  }
-
-  .recommendation-list{
-    gap:25px;
-  }
-
-  .recommendation-card{
-    min-width:380px;
-    padding:18px;
-    border-radius:22px;
-    transition:0.25s;
-  }
-
-  .recommendation-card:hover{
-    transform:translateY(-4px) scale(1.02);
-    box-shadow:0 10px 25px rgba(0,0,0,0.12);
-  }
-
-  .recommendation-card img{
-    width:90px;
-    height:90px;
-  }
-
-  .menu-container{
-    display:grid;
-    grid-template-columns:minmax(0,1fr) 380px;
-    gap:30px;
-    align-items:start;
-    background:transparent;
-    padding:0;
-  }
-
-  .menu-content{
-    display:flex;
-    flex-direction:column;
-    gap:25px;
-  }
-
-  .categories{
-    background:white;
-    padding:25px;
-    border-radius:28px;
-    margin-bottom:0;
-    box-shadow:0 8px 25px rgba(0,0,0,0.05);
-  }
-
-  .products{
-    grid-template-columns:repeat(2, minmax(0,1fr));
-    gap:30px;
-  }
-
-  .product-card{
-    border-radius:28px;
-    transition:0.25s;
-    box-shadow:0 8px 25px rgba(0,0,0,0.06);
-  }
-
-  .product-card:hover{
-    transform:translateY(-6px);
-    box-shadow:0 15px 35px rgba(0,0,0,0.10);
-  }
-
-  .product-card img{
-    height:260px;
-  }
-
-  .product-content{
-    padding:25px;
-  }
-
-  .product-content h3{
-    font-size:24px;
-    line-height:1.2;
-  }
-
-  .product-content p{
-    font-size:15px;
-    line-height:1.5;
-  }
-
-  .price{
-    font-size:30px;
-  }
-
-  .cart-container{
-    position:sticky;
-    top:30px;
-    border-radius:28px;
-    padding:30px;
-    box-shadow:0 10px 30px rgba(0,0,0,0.08);
-  }
-
-  .cart-container h2{
-    font-size:34px;
-  }
-
-  #cart-items{
-    flex-direction:column;
-    flex-wrap:nowrap;
-    max-height:400px;
-    overflow-y:auto;
-    padding-right:8px;
-  }
-
-  .cart-item{
-    min-width:100%;
-  }
-
-  .finish-order-btn{
-    width:100%;
-    padding:18px;
-    font-size:18px;
-  }
-}
-
-.close-cart-btn{
-  display:none;
-}
-
-@media(max-width:900px){
-  .close-cart-btn{
-    display:block;
-  }
-}
-
-/* ========================= */
-/* MOBILE CART FULLSCREEN */
-/* ========================= */
-
-@media(max-width:900px){
-  .cart-container{
-    position:fixed;
-    top:0;
-    right:-100%;
-    width:100%;
-    height:100vh;
-    background:white;
-    z-index:99999;
-    border-radius:0;
-    transition:0.3s ease;
-    overflow-y:auto;
-    padding:25px;
-    -webkit-overflow-scrolling:touch;
-    display:flex;
-    flex-direction:column;
-  }
-
-  .cart-container::-webkit-scrollbar{
-    width:6px;
-  }
-
-  .cart-container::-webkit-scrollbar-thumb{
-    background:#ccc;
-    border-radius:20px;
-  }
-
-  .cart-container.active{
-    right:0;
-  }
-
-  .cart-mobile-actions{
-    display:flex !important;
-    gap:12px;
-    margin-top:20px;
-  }
-
-  .cart-mobile-actions .finish-order-btn{
-    flex:1;
-    margin-top:0;
-  }
-
-  #cart-items{
-    flex:1;
-    overflow-y:auto;
-    max-height:55vh;
-    padding-right:6px;
-  }
-
-  #cart-items::-webkit-scrollbar{
-    width:6px;
-  }
-
-  #cart-items::-webkit-scrollbar-thumb{
-    background:#ccc;
-    border-radius:20px;
-  }
-}
-
-.logo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-}
-
-.logo img {
-  width: 290px;
-  border-radius: 16px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.25);
-  transition: 0.3s;
-  object-fit: contain;
-}
-
-.logo img:hover {
-  transform: scale(1.05);
-}
-
+/* Adicionais (dentro do carrinho) */
 .addons-box{
-  margin-top:20px;
-  padding:18px;
-  border-radius:18px;
-  background:#f6f6f6;
-  border:1px solid #e6e6e6;
+  margin-top:16px;
+  padding:14px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
 }
 
-.addons-box h3{
-  margin-bottom:15px;
-  font-size:20px;
-}
+.addons-box h3{ margin-bottom:12px; font-size:16px; font-weight:800; }
 
 .addons-grid{
   display:grid;
-  grid-template-columns:repeat(auto-fill, minmax(112px, 1fr));
+  grid-template-columns:repeat(2, minmax(0,1fr));
   gap:10px;
 }
 
@@ -1288,46 +588,17 @@ body{
   position:relative;
   display:flex;
   flex-direction:column;
-  background:white;
-  border:1px solid #e9e9e9;
+  background:var(--surface);
+  border:1px solid var(--line);
   border-radius:14px;
   overflow:hidden;
 }
 
-.addon-card.addon-recommended{
-  border:2px solid #9e0505;
-}
+.addon-card.addon-recommended{ border:2px solid var(--brand); }
+.addon-badge{ display:none !important; }
 
-.addon-badge{
-  display: none !important;
-  position:absolute;
-  top:6px;
-  left:6px;
-  z-index:2;
-  max-width:calc(100% - 12px);
-  background:#9e0505;
-  color:white;
-  font-size:9.5px;
-  font-weight:bold;
-  padding:3px 7px;
-  border-radius:999px;
-  line-height:1.25;
-}
-
-.addon-photo{
-  position:relative;
-  width:100%;
-  height:78px;
-  background:#f6f0e8;
-  overflow:hidden;
-}
-
-.addon-photo img{
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  display:block;
-}
+.addon-photo{ position:relative; width:100%; height:72px; background:#f6f0e8; overflow:hidden; }
+.addon-photo img{ width:100%; height:100%; object-fit:cover; }
 
 .addon-photo-fallback{
   display:none;
@@ -1338,26 +609,9 @@ body{
   font-size:28px;
 }
 
-.addon-info{
-  padding:8px 10px 10px;
-  display:flex;
-  flex-direction:column;
-  gap:6px;
-  flex:1;
-}
-
-.addon-name{
-  font-size:12.5px;
-  font-weight:600;
-  line-height:1.25;
-  margin:0;
-  min-height:31px;
-}
-
-.addon-price{
-  font-size:11px;
-  color:#777;
-}
+.addon-info{ flex:1; display:flex; flex-direction:column; gap:6px; padding:8px 10px 10px; }
+.addon-name{ min-height:31px; font-size:12.5px; font-weight:600; line-height:1.25; }
+.addon-price{ font-size:11px; color:var(--muted); }
 
 .qty-control{
   margin-top:auto;
@@ -1365,341 +619,660 @@ body{
   align-items:center;
   justify-content:space-between;
   gap:6px;
-  background:#f6f6f6;
   padding:4px 6px;
+  background:var(--bg);
   border-radius:999px;
 }
 
 .qty-control button{
-  width:24px;
-  height:24px;
-  border:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:28px;
+  height:28px;
+  flex-shrink:0;
+  border:0;
   border-radius:50%;
-  background:#9e0505;
-  color:white;
+  background:var(--brand);
+  color:#fff;
   font-size:16px;
   line-height:1;
-  cursor:pointer;
+  transition:background .2s, transform .1s;
+}
+
+.qty-control button:hover{ background:var(--brand-hover); }
+.qty-control button:active{ transform:scale(.9); }
+.qty-control span{ min-width:16px; text-align:center; font-size:13px; font-weight:800; }
+
+/* ========================= */
+/* CONTA */
+/* ========================= */
+
+.acc-card{
+  max-width:620px;
+  margin:0 auto;
+  background:var(--surface);
+  border-radius:var(--radius-lg);
+  overflow:hidden;
+  box-shadow:var(--shadow-sm);
+}
+
+.acc-banner{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  padding:26px 22px;
+  background:linear-gradient(160deg, var(--brand-deep), #5a0606);
+}
+
+.acc-avatar{
   display:flex;
   align-items:center;
   justify-content:center;
-  transition:0.2s;
+  width:60px;
+  height:60px;
   flex-shrink:0;
+  border-radius:50%;
+  background:var(--brand-dark);
+  border:3px solid rgba(255,255,255,.2);
+  font-size:25px;
+  font-weight:800;
+  color:rgba(255,255,255,.9);
 }
 
-.qty-control button:hover{
-  background:#c20707;
+.acc-banner-text h1{ font-size:22px; font-weight:800; line-height:1.1; letter-spacing:-.3px; color:#fff; }
+.acc-banner-text p{ margin-top:4px; font-size:13px; color:rgba(255,255,255,.65); }
+
+.acc-body{ display:flex; flex-direction:column; gap:24px; padding:24px 20px; }
+
+.acc-section-label{
+  margin-bottom:14px;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:#9e5a5a;
 }
 
-.qty-control button:active{
-  transform:scale(0.9);
-}
+.acc-field-group{ display:flex; flex-direction:column; gap:12px; }
+.acc-field-row{ display:grid; grid-template-columns:1fr; gap:12px; }
+.acc-field{ display:flex; flex-direction:column; gap:5px; }
+.acc-field label{ font-size:12px; font-weight:600; letter-spacing:.03em; color:#7a5a5a; }
 
-.qty-control span{
-  min-width:16px;
-  text-align:center;
-  font-weight:bold;
-  font-size:13px;
-}
-
-@media(max-width:420px){
-  .addons-grid{
-    grid-template-columns:repeat(2, minmax(0,1fr));
-  }
-  .addon-photo{
-    height:66px;
-  }
-}
-
-#desktop-finish-btn{
-  display:none;
-}
-
-@media(min-width:901px){
-  #desktop-finish-btn{
-    display:block;
-  }
-}
-
-@media(max-width:900px){
-  .modal-overlay{
-    align-items: center;
-    padding: 15px;
-  }
-}
-
-.esgotado-overlay{
-  position:absolute;
-  top:0;
-  left:0;
+.acc-field input{
   width:100%;
-  height:260px;
-  background:rgba(0,0,0,0.55);
+  height:48px;
+  padding:0 14px;
+  background:#fdfaf8;
+  border:1.5px solid #e8ddd8;
+  border-radius:12px;
+  outline:none;
+  font-size:16px;
+  color:var(--text);
+  transition:.2s;
+}
+
+.acc-field input:focus{ background:#fff; border-color:var(--brand); box-shadow:0 0 0 3px rgba(158,5,5,.08); }
+.acc-field input::placeholder{ color:#c4b5b0; }
+.acc-field input[readonly]{ background:#f5f0ee; color:#888; cursor:default; }
+
+.acc-cep-wrapper{ position:relative; }
+.acc-cep-wrapper input{ padding-right:48px; }
+
+.acc-cep-spinner{
+  position:absolute;
+  right:14px;
+  top:50%;
+  width:18px;
+  height:18px;
+  display:none;
+  border:2px solid #e0d0d0;
+  border-top-color:var(--brand);
+  border-radius:50%;
+  transform:translateY(-50%);
+  animation:accSpin .7s linear infinite;
+}
+.acc-cep-spinner.active{ display:block; }
+
+.acc-cep-ok{ position:absolute; right:14px; top:50%; display:none; font-size:18px; transform:translateY(-50%); }
+.acc-cep-ok.active{ display:block; }
+
+.acc-cep-error{ display:none; margin-top:2px; font-size:12px; color:#c0392b; }
+.acc-cep-error.active{ display:block; }
+
+.acc-manual-toggle{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:fit-content;
+  margin-top:4px;
+  min-height:36px;
+  cursor:pointer;
+  user-select:none;
+}
+
+.acc-manual-toggle input[type=checkbox]{ display:none; }
+
+.acc-toggle-track{
+  position:relative;
+  width:40px;
+  height:24px;
+  flex-shrink:0;
+  background:#e0d4d4;
+  border-radius:999px;
+  transition:.2s;
+}
+
+.acc-toggle-thumb{
+  position:absolute;
+  top:3px;
+  left:3px;
+  width:18px;
+  height:18px;
+  background:#fff;
+  border-radius:50%;
+  box-shadow:0 1px 4px rgba(0,0,0,.2);
+  transition:.2s;
+}
+
+.acc-manual-toggle input:checked + .acc-toggle-track{ background:var(--brand); }
+.acc-manual-toggle input:checked + .acc-toggle-track .acc-toggle-thumb{ left:19px; }
+.acc-manual-toggle span{ font-size:13px; font-weight:600; color:#7a5a5a; }
+
+.acc-address-fields{ display:flex; flex-direction:column; gap:12px; margin-top:14px; }
+.acc-divider{ height:1px; background:#f0e8e4; }
+
+.acc-save-btn{
   display:flex;
   align-items:center;
   justify-content:center;
-  z-index:2;
+  width:100%;
+  height:52px;
+  border:0;
+  border-radius:14px;
+  background:var(--brand);
+  color:#fff;
+  font-size:16px;
+  font-weight:800;
+  transition:.2s;
 }
 
-.esgotado-badge{
-  background:#b30000;
-  color:white;
-  font-size:22px;
-  font-weight:bold;
-  padding:10px 28px;
-  border-radius:12px;
-  letter-spacing:2px;
-  transform:rotate(-15deg);
-  box-shadow:0 4px 15px rgba(0,0,0,0.4);
-}
+.acc-save-btn:hover{ background:var(--brand-hover); box-shadow:0 8px 20px rgba(158,5,5,.25); }
+.acc-save-btn:active{ transform:scale(.98); }
 
-.product-card.esgotado .add-cart-btn{
-  background:#aaa;
-  cursor:not-allowed;
-  pointer-events:none;
-}
-
-.tempo-preparo{
-  margin-top:8px;
+.acc-toast{
+  position:fixed;
+  left:50%;
+  bottom:calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom));
+  z-index:999999;
+  max-width:calc(100% - 32px);
+  padding:12px 22px;
+  background:var(--text);
+  color:#fff;
+  border-radius:999px;
   font-size:14px;
-  color:#666;
-  font-weight:600;
+  opacity:0;
+  pointer-events:none;
+  transform:translateX(-50%) translateY(20px);
+  transition:.3s;
+}
+.acc-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+@keyframes accSpin{ to{ transform:translateY(-50%) rotate(360deg); } }
+
+/* ========================= */
+/* PEDIDOS */
+/* ========================= */
+
+.page-heading{ margin-bottom:18px; font-size:22px; font-weight:800; letter-spacing:-.3px; }
+
+.orders-page{ color:var(--text); }
+
+.order-history{ display:flex; flex-direction:column; gap:12px; }
+
+.order-card{
+  padding:16px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow-sm);
+}
+
+.status-delivered{ background:#f1fbf3 !important; border:1px solid #b9e4c3; }
+.status-delivery{ background:#fff6e6 !important; border:1px solid #ffd28a; }
+
+.order-status-row{ display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+
+.order-status-icon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:auto !important;
+  height:auto !important;
+  padding:0 !important;
+  font-size:30px;
+  background:transparent !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+}
+
+.icon-received{ animation:statusPulse 2s infinite; }
+.icon-preparing{ animation:statusSpin 3s linear infinite; }
+.icon-out{ animation:statusMove 1s infinite alternate; }
+.icon-done{ animation:statusPop 1s infinite alternate; }
+
+@keyframes statusPulse{ 0%{transform:scale(1)} 50%{transform:scale(1.1)} 100%{transform:scale(1)} }
+@keyframes statusSpin{ from{transform:rotate(0)} to{transform:rotate(360deg)} }
+@keyframes statusMove{ from{transform:translateX(0)} to{transform:translateX(6px)} }
+@keyframes statusPop{ from{transform:scale(1)} to{transform:scale(1.12)} }
+
+/* ========================= */
+/* MODAIS (bottom sheet no mobile) */
+/* ========================= */
+
+.modal-overlay,
+.sheet-overlay{
+  position:fixed;
+  inset:0;
+  z-index:99999;
+  display:none;
+  align-items:flex-end;
+  justify-content:center;
+  padding:0;
+  background:rgba(25,10,8,.55);
+  -webkit-backdrop-filter:blur(3px);
+  backdrop-filter:blur(3px);
+}
+
+.modal-box,
+.sheet{
+  width:100%;
+  max-width:480px;
+  max-height:92vh;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+  background:var(--surface);
+  color:var(--text);
+  border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+  animation:sheetUp .28s ease;
+}
+
+.modal-box h2{ margin-bottom:18px; font-size:22px; font-weight:800; }
+.modal-box p{ margin-bottom:10px; font-size:15px; }
+.modal-total{ margin:20px 0; font-size:28px; font-weight:800; }
+
+.modal-buttons{ display:flex; gap:12px; margin-top:24px; }
+
+.modal-buttons button{
+  flex:1;
+  min-height:50px;
+  border:0;
+  border-radius:12px;
+  font-size:15px;
+  font-weight:700;
+}
+
+.modal-cancel{ background:#eee8e5; color:var(--text); }
+.modal-confirm{ background:var(--brand); color:#fff; }
+
+#combo-modal-img{ width:100%; border-radius:14px; animation:modalShow .2s ease; }
+
+.sheet-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.sheet-head h3{ font-size:19px; font-weight:800; }
+.sheet-sub{ margin:0 0 14px; font-size:13px; color:var(--muted); }
+
+.sheet-close{
+  width:36px;
+  height:36px;
+  border:0;
+  border-radius:50%;
+  background:var(--bg);
+  color:var(--muted);
+  font-size:16px;
+}
+
+.sheet-options{ display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
+
+.btn-confirm{
+  width:100%;
+  min-height:52px;
+  border:0;
+  border-radius:12px;
+  background:var(--ok);
+  color:#fff;
+  font-size:15px;
+  font-weight:800;
+  box-shadow:0 4px 12px rgba(0,138,46,.2);
+  transition:transform .1s;
+}
+.btn-confirm:active{ transform:scale(.98); }
+
+#poke-avisos-box{
+  margin-bottom:16px;
+  padding:10px 12px;
+  background:#fff8e1;
+  border:1px solid #ffe082;
+  border-radius:10px;
+  font-size:13px;
+  color:#8a6100;
+}
+
+.poke-total-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin:18px 0 14px;
+  padding-top:14px;
+  border-top:1px solid var(--line);
+}
+.poke-total-row span:first-child{ font-weight:600; }
+#poke-modal-total{ font-size:18px; font-weight:800; color:var(--brand); }
+
+#poke-modal-erro{ margin-bottom:12px; font-size:13px; color:var(--danger); }
+
+@keyframes sheetUp{ from{ transform:translateY(40px); opacity:0; } to{ transform:none; opacity:1; } }
+@keyframes modalShow{ from{ transform:scale(.92); opacity:0; } to{ transform:scale(1); opacity:1; } }
+
+/* Modal antigo de tamanhos (mantido caso o JS ainda use estas classes) */
+.modal-size-overlay{
+  position:fixed;
+  inset:0;
+  z-index:99999;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  background:rgba(25,10,8,.55);
+  -webkit-backdrop-filter:blur(3px);
+  backdrop-filter:blur(3px);
+}
+
+.modal-size-card{
+  width:100%;
+  max-width:480px;
+  padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+  background:var(--surface);
+  border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+  animation:sheetUp .28s ease;
+}
+
+.modal-size-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+.modal-size-header h3{ font-size:20px; font-weight:800; color:var(--text); }
+
+.btn-modal-size-close{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:36px;
+  height:36px;
+  border:0;
+  border-radius:50%;
+  background:var(--bg);
+  color:var(--muted);
+  font-weight:700;
+}
+
+.modal-size-subtitle{ margin:0 0 18px; font-size:13px; line-height:1.4; color:var(--muted); }
+.modal-size-options-list{ display:flex; flex-direction:column; gap:12px; margin-bottom:22px; }
+
+.btn-modal-size-confirm{
+  width:100%;
+  min-height:52px;
+  border:0;
+  border-radius:12px;
+  background:var(--ok);
+  color:#fff;
+  font-size:16px;
+  font-weight:800;
+  box-shadow:0 4px 12px rgba(0,138,46,.2);
 }
 
 /* ========================= */
-/* LOADING OVERLAY */
+/* MONTE SEU POKE */
+/* ========================= */
+
+.poke-group{ margin-bottom:18px; }
+
+.poke-group-title{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-bottom:8px;
+  font-size:14px;
+  font-weight:800;
+}
+
+.poke-group-hint{ margin-left:4px; font-size:11px; font-weight:500; color:#999; }
+
+.poke-options-grid{ display:flex; flex-direction:column; gap:8px; }
+
+.poke-option-card{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  min-height:52px;
+  padding:12px 14px;
+  background:var(--surface);
+  border:2px solid #eae5dc;
+  border-radius:12px;
+  font-size:14px;
+  color:#333;
+  cursor:pointer;
+  transition:.15s;
+}
+
+.poke-option-card:hover{ border-color:#d8b9b9; }
+.poke-option-card.selected{ border-color:var(--brand); background:#fdf3f3; color:var(--brand); font-weight:700; }
+.poke-option-card.disabled{ opacity:.45; cursor:not-allowed; background:#f5f5f5; }
+
+.poke-option-main{ display:flex; flex-direction:column; gap:2px; flex:1; }
+.poke-option-desc{ font-size:11px; font-weight:400; color:#999; }
+.poke-option-price{ font-size:12px; font-weight:700; white-space:nowrap; }
+
+/* ========================= */
+/* CARREGANDO */
 /* ========================= */
 
 .loading-overlay{
   position:fixed;
-  top:0; left:0;
-  width:100%; height:100%;
-  background:rgba(0,0,0,0.6);
-  display:none;
-  justify-content:center;
-  align-items:center;
-  flex-direction:column;
-  gap:20px;
+  inset:0;
   z-index:999999;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:20px;
+  background:rgba(0,0,0,.6);
 }
-
-.loading-overlay.active{
-  display:flex;
-}
+.loading-overlay.active{ display:flex; }
 
 .loading-spinner{
-  width:60px;
-  height:60px;
-  border:6px solid rgba(255,255,255,0.2);
-  border-top:6px solid #fff;
+  width:56px;
+  height:56px;
+  border:6px solid rgba(255,255,255,.2);
+  border-top-color:#fff;
   border-radius:50%;
-  animation:spin 0.8s linear infinite;
+  animation:spin .8s linear infinite;
 }
 
-.loading-text{
-  color:white;
-  font-size:18px;
-  font-weight:bold;
+.loading-text{ font-size:18px; font-weight:700; color:#fff; }
+
+@keyframes spin{ from{ transform:rotate(0); } to{ transform:rotate(360deg); } }
+
+/* ========================================================== */
+/* TABLET */
+/* ========================================================== */
+
+@media(min-width:560px){
+  .acc-field-row{ grid-template-columns:1fr 1fr; }
+  .acc-body{ padding:30px 32px; }
+  .acc-banner{ padding:30px 32px; }
+  .addons-grid{ grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); }
 }
 
-@keyframes spin{
-  from{ transform:rotate(0deg); }
-  to{ transform:rotate(360deg); }
+@media(min-width:760px) and (max-width:900px){
+  .products{ grid-template-columns:repeat(2, minmax(0,1fr)); }
 }
 
+@media(min-width:600px){
+  .modal-overlay,
+  .sheet-overlay,
+  .modal-size-overlay{ align-items:center; padding:20px; }
 
-/* ========================================== */
-/* ESTILIZAÇÃO DO MODAL DE TAMANHOS VARIÁVEIS */
-/* ========================================== */
-
-/* Fundo escurecido e borrado */
-.modal-size-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px); /* Suporte para iOS/Safari */
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  box-sizing: border-box;
+  .modal-box,
+  .sheet,
+  .modal-size-card{ border-radius:var(--radius-lg); }
 }
 
-/* Caixa central (Card) */
-.modal-size-card {
-  background: #ffffff;
-  border-radius: 20px;
-  width: 100%;
-  max-width: 390px;
-  padding: 24px;
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
-  box-sizing: border-box;
-  animation: modalScaleOpen 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.15);
+/* ========================================================== */
+/* DESKTOP */
+/* ========================================================== */
+
+@media(min-width:901px){
+  body{ display:flex; height:100vh; overflow:hidden; }
+
+  .mobile-topbar,
+  #mobile-cart-btn,
+  .mobile-header,
+  .cart-mobile-actions,
+  .cart-close-x{ display:none !important; }
+
+  .sidebar{
+    display:flex;
+    flex-direction:column;
+    width:264px;
+    flex-shrink:0;
+    height:100vh;
+    padding:28px 18px;
+    overflow-y:auto;
+    background:linear-gradient(180deg, var(--brand-deep), #2b0101);
+    color:#fff;
+  }
+
+  .logo{ display:flex; flex-direction:column; align-items:stretch; gap:28px; }
+
+  .logo img{
+    width:100%;
+    max-width:190px;
+    margin:0 auto;
+    border-radius:20px;
+    box-shadow:0 10px 25px rgba(0,0,0,.3);
+  }
+
+  .menu{ display:flex; flex-direction:column; gap:6px; }
+
+  .menu-item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    width:100%;
+    padding:14px 16px;
+    background:transparent;
+    border:0;
+    border-radius:14px;
+    color:rgba(255,255,255,.75);
+    font-size:16px;
+    font-weight:600;
+    text-align:left;
+    transition:background .2s, color .2s;
+  }
+
+  .menu-item:hover{ background:rgba(255,255,255,.1); color:#fff; }
+  .menu-item.active{ background:rgba(255,255,255,.16); color:#fff; box-shadow:inset 3px 0 0 #fff; }
+
+  .sidebar-hours{
+    margin-top:auto;
+    padding-top:24px;
+    font-size:12px;
+    line-height:1.5;
+    color:rgba(255,255,255,.55);
+  }
+
+  .main{
+    flex:1;
+    min-width:0;
+    height:100vh;
+    overflow-x:hidden;
+    overflow-y:auto;
+    padding:32px 36px 48px;
+  }
+
+  .recommendation-list{ margin:0 -36px; padding:2px 36px 14px; scroll-padding:0 36px; }
+  .recommendation-card:hover{ transform:translateY(-3px); box-shadow:var(--shadow-md); }
+
+  .categories{ margin:0 -36px; padding:12px 36px; }
+  .product-card:hover{ transform:translateY(-3px); box-shadow:var(--shadow-md); }
+  .product-card{ grid-template-columns:minmax(0,1fr) 140px; }
+  .product-card > img{ width:140px; min-height:150px; }
+
+  /* carrinho vira bloco normal da página */
+  .cart-container{
+    position:static;
+    transform:none;
+    visibility:visible;
+    margin-top:24px;
+    overflow:hidden;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-sm);
+    transition:none;
+  }
+
+  .cart-body{ overflow:visible; }
+  .cart-footer{ box-shadow:none; padding-bottom:18px; }
+  #desktop-finish-btn{ display:block; }
+  .addons-grid{ grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)); }
+
+  .acc-toast{ bottom:30px; }
 }
 
-/* Cabeçalho */
-.modal-size-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 4px;
+@media(min-width:1020px) and (max-width:1199px){
+  .products{ grid-template-columns:repeat(2, minmax(0,1fr)); }
 }
 
-.modal-size-header h3 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 800;
-  color: #1a1a1a;
+@media(min-width:1200px){
+  .menu-container{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 390px;
+    gap:28px;
+    align-items:start;
+  }
+
+  .cart-container{
+    position:sticky;
+    top:32px;
+    max-height:calc(100vh - 64px);
+    margin-top:0;
+    display:flex;
+  }
+
+  .cart-body{ overflow-y:auto; }
 }
 
-.btn-modal-size-close {
-  background: #f3f4f6;
-  border: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  cursor: pointer;
-  font-weight: bold;
-  color: #666;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s;
+@media(min-width:1560px){
+  .products{ grid-template-columns:repeat(2, minmax(0,1fr)); }
 }
-
-.btn-modal-size-close:hover {
-  background: #e5e7eb;
-}
-
-/* Subtítulo informativo */
-.modal-size-subtitle {
-  font-size: 13px;
-  color: #666;
-  margin: 0 0 20px 0;
-  line-height: 1.4;
-}
-
-/* Lista que envelopa as opções */
-.modal-size-options-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-/* Botão de Ação Principal */
-.btn-modal-size-confirm {
-  width: 100%;
-  background: #008a2e;
-  color: #ffffff;
-  border: none;
-  padding: 16px;
-  font-size: 16px;
-  font-weight: 700;
-  border-radius: 12px;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 138, 46, 0.2);
-  transition: transform 0.1s ease, background 0.2s;
-}
-
-.btn-modal-size-confirm:active {
-  transform: scale(0.98);
-}
-
-/* Animação de entrada suave */
-@keyframes modalScaleOpen {
-  from { opacity: 0; transform: scale(0.93); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-/* ========================================== */
-/* MONTE SEU POKE */
-/* ========================================== */
-
-.poke-group{
-  margin-bottom: 18px;
-}
-
-.poke-group-title{
-  font-size: 14px;
-  font-weight: 700;
-  color: #1a1a1a;
-  margin-bottom: 8px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.poke-group-hint{
-  font-size: 11px;
-  font-weight: 500;
-  color: #999;
-  margin-left: 4px;
-}
-
-.poke-options-grid{
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.poke-option-card{
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 2px solid #eae5dc;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 13.5px;
-  color: #333;
-  background: #fff;
-  transition: 0.15s;
-}
-
-.poke-option-card:hover{ border-color: #d8b9b9; }
-
-.poke-option-card.selected{
-  border-color: #c40000;
-  background: #fdf3f3;
-  color: #c40000;
-  font-weight: 700;
-}
-
-.poke-option-card.disabled{
-  opacity: 0.45;
-  cursor: not-allowed;
-  background: #f5f5f5;
-}
-
-.poke-option-main{ display:flex; flex-direction:column; gap:2px; flex:1; }
-.poke-option-desc{ font-size: 11px; font-weight: 400; color: #999; }
-.poke-option-price{ font-size: 12px; font-weight: 600; white-space: nowrap; }
-
 </style>
 </head>
 
 <body>
 
 <!-- ========================= -->
-<!-- SIDEBAR -->
+<!-- SIDEBAR (desktop) -->
 <!-- ========================= -->
 
 <aside class="sidebar">
-<div class="logo">
-  <img src="Imagens/Kaizora.jpeg">
-  <div class="menu">
-    <button class="menu-item" onclick="showPage('home-page')">🍣 Cardápio</button>
-    <button class="menu-item" onclick="showPage('orders-page')">📄 Seus Pedidos</button>
-    <button class="menu-item" onclick="showPage('account-page')">⚙️ Sua Conta</button>
+  <div class="logo">
+    <img src="Imagens/Kaizora.jpeg" alt="Kaizora">
+    <nav class="menu">
+      <button class="menu-item active" data-page="home-page" onclick="showPage('home-page')">🍣 Cardápio</button>
+      <button class="menu-item" data-page="orders-page" onclick="showPage('orders-page')">📄 Seus Pedidos</button>
+      <button class="menu-item" data-page="account-page" onclick="showPage('account-page')">⚙️ Sua Conta</button>
+    </nav>
   </div>
-</div>
+  <p class="sidebar-hours">Terça a Domingo e feriados<br>19h às 00h</p>
 </aside>
 
 <!-- ========================= -->
@@ -1708,268 +1281,275 @@ body{
 
 <main class="main">
 
-<div class="mobile-topbar">
-  <button id="mobile-cart-btn" onclick="toggleCart()">
-    🛒
+  <!-- Navegação inferior (mobile) -->
+  <nav class="mobile-topbar">
+    <div class="mobile-menu">
+      <button class="active" data-page="home-page" onclick="showPage('home-page')"><span class="tab-ico">🍣</span>Cardápio</button>
+      <button data-page="orders-page" onclick="showPage('orders-page')"><span class="tab-ico">📄</span>Pedidos</button>
+      <button data-page="account-page" onclick="showPage('account-page')"><span class="tab-ico">⚙️</span>Conta</button>
+    </div>
+  </nav>
+
+  <!-- Botão flutuante do carrinho (mobile) -->
+  <button id="mobile-cart-btn" onclick="toggleCart()" aria-label="Abrir carrinho">
+    🛒 <span>Carrinho</span>
     <span id="mobile-cart-count">0</span>
   </button>
-  <div class="mobile-menu">
-    <button onclick="showPage('home-page')">🍣 Cardápio</button>
-    <button onclick="showPage('orders-page')">📄 Pedidos</button>
-    <button onclick="showPage('account-page')">⚙️ Conta</button>
-  </div>
-</div>
 
-<!-- ========================= -->
-<!-- HOME PAGE -->
-<!-- ========================= -->
+  <!-- ========================= -->
+  <!-- HOME -->
+  <!-- ========================= -->
 
-<div id="home-page" class="page" style="display:block;">
+  <div id="home-page" class="page" style="display:block;">
 
-<div class="mobile-header">
-  <img class="mobile-logo" src="Imagens/Kaizora.jpeg">
-</div>
+    <header class="mobile-header">
+      <img class="mobile-logo" src="Imagens/Kaizora.jpeg" alt="Kaizora">
+      <div class="mobile-header-content">
+        <h1>Kaizora</h1>
+        <p>Culinária japonesa · Delivery</p>
+        <span class="hours-chip">Ter a Dom e feriados · 19h às 00h</span>
+      </div>
+    </header>
 
-<section class="recommendations">
-  <h2>Combos</h2>
-  <div class="recommendation-list" id="combo-list"></div>
-</section>
+    <section class="recommendations">
+      <h2>Combos</h2>
+      <div class="recommendation-list" id="combo-list"></div>
+    </section>
 
-<section class="menu-container">
+    <section class="menu-container">
 
-  <div class="menu-content">
-    <div class="categories" id="categories"></div>
-    <div class="products" id="products"></div>
-  </div>
-
-  <div class="cart-container">
-    <h2>🛒 Carrinho</h2>
-
-    <div id="entrega-info" style="
-      margin-bottom:15px;
-      padding:12px 15px;
-      background:#fff8f8;
-      border-left:4px solid #9e0505;
-      border-radius:8px;
-      font-size:14px;
-      color:#444;
-      line-height:1.8;
-    ">
-      🚲 Calculando taxa de entrega...
-    </div>
-
-    <div id="cart-items"></div>
-
-    <h3 style="margin-top:20px;">
-      Total: <span id="cart-total">R$0,00</span>
-    </h3>
-    <p id="entrega-detalhe" style="font-size:13px;color:#666;margin-top:5px;"></p>
-
-    <p id="payment-warning" style="margin-top:8px;color:#008a2e;font-size:14px;font-weight:bold;"></p>
-
-    <select id="payment-method" onchange="renderCart()" style="margin-top:20px;padding:14px;border-radius:12px;width:100%;">
-      <option value="">Forma de pagamento</option>
-      <option value="Pix">Pix</option>
-      <option value="Cartão">Cartão</option>
-      <option value="Dinheiro">Dinheiro</option>
-    </select>
-
-    <div id="aviso-fechado" style="
-      display:none;
-      background:#fff0f0;
-      border-left:4px solid #9e0505;
-      border-radius:8px;
-      padding:12px 15px;
-      margin-top:15px;
-      color:#9e0505;
-      font-size:14px;
-      font-weight:bold;
-    ">
-      🔴 Estamos fechados no momento. Volte em breve!
-      Horario de funcionamento: 19h às 00h (de Terça a Domingo e Feriados)
-    </div>
-
-    <button class="finish-order-btn" id="desktop-finish-btn" onclick="finishOrder()" style="width:100%;margin-top:15px;font-size:16px;font-weight:bold;">
-      Finalizar Pedido
-    </button>
-
-    <div class="cart-mobile-actions">
-      <button class="finish-order-btn close-cart-btn" onclick="toggleCart()">Fechar</button>
-      <button class="finish-order-btn" onclick="finishOrder()">Finalizar Pedido</button>
-    </div>
-  </div>
-
-</section>
-</div>
-
-<!-- ========================= -->
-<!-- ACCOUNT PAGE — REVAMP -->
-<!-- ========================= -->
-
-<div id="account-page" class="page">
-  <div class="account-page">
-
-    <div class="acc-card">
-
-      <!-- BANNER -->
-      <div class="acc-banner">
-        <div class="acc-avatar" id="acc-avatar">?</div>
-        <div class="acc-banner-text">
-          <h1 id="acc-banner-name">Sua Conta</h1>
-          <p>Gerencie seus dados de entrega</p>
-        </div>
+      <div class="menu-content">
+        <div class="categories" id="categories"></div>
+        <div class="products" id="products"></div>
       </div>
 
-      <!-- BODY -->
-      <div class="acc-body">
+      <aside class="cart-container">
 
-        <!-- DADOS PESSOAIS -->
-        <div>
-          <div class="acc-section-label">Dados pessoais</div>
-          <div class="acc-field-group">
-            <div class="acc-field-row">
-              <div class="acc-field">
-                <label for="user-name">Nome completo</label>
-                <input type="text" id="user-name" placeholder="Ex: João Silva" oninput="accUpdateAvatar()">
-              </div>
-              <div class="acc-field">
-                <label for="user-phone">Celular</label>
-                <input type="tel" id="user-phone" placeholder="(00) 00000-0000" oninput="accPhoneMask(this)">
-              </div>
-            </div>
-            <div class="acc-field">
-              <label for="user-email">E-mail (opcional)</label>
-              <input type="email" id="user-email" placeholder="seu@email.com">
-            </div>
+        <div class="cart-head">
+          <h2>🛒 Carrinho</h2>
+          <button class="cart-close-x" onclick="toggleCart()" aria-label="Fechar carrinho">✕</button>
+        </div>
+
+        <div class="cart-body">
+          <div id="entrega-info">🚲 Calculando taxa de entrega...</div>
+          <div id="cart-items"></div>
+        </div>
+
+        <div class="cart-footer">
+          <div class="cart-total-row">
+            <span>Total</span>
+            <strong id="cart-total">R$0,00</strong>
+          </div>
+          <p id="entrega-detalhe"></p>
+          <p id="payment-warning"></p>
+
+          <select id="payment-method" onchange="renderCart()">
+            <option value="">Forma de pagamento</option>
+            <option value="Pix">Pix</option>
+            <option value="Cartão">Cartão</option>
+            <option value="Dinheiro">Dinheiro</option>
+          </select>
+
+          <div id="aviso-fechado" style="display:none;">
+            🔴 Estamos fechados no momento. Volte em breve!<br>
+            Horário de funcionamento: 19h às 00h (de Terça a Domingo e Feriados)
+          </div>
+
+          <button class="finish-order-btn" id="desktop-finish-btn" onclick="finishOrder()">Finalizar Pedido</button>
+
+          <div class="cart-mobile-actions">
+            <button class="finish-order-btn" onclick="finishOrder()">Finalizar Pedido</button>
           </div>
         </div>
 
-        <div class="acc-divider"></div>
+      </aside>
 
-        <!-- ENDEREÇO -->
-        <div>
-          <div class="acc-section-label">Endereço de entrega</div>
+    </section>
+  </div>
 
-          <!-- CEP -->
-          <div class="acc-field" style="margin-bottom:12px;">
-            <label for="user-cep">CEP</label>
-            <div class="acc-cep-wrapper">
-              <input type="text" id="user-cep" placeholder="00000-000" oninput="accCepMask(this)" maxlength="9">
-              <div class="acc-cep-spinner" id="acc-cep-spinner"></div>
-              <span class="acc-cep-ok" id="acc-cep-ok">✅</span>
-            </div>
-            <span class="acc-cep-error" id="acc-cep-error">CEP não encontrado. Ative o preenchimento manual abaixo.</span>
-          </div>
+  <!-- ========================= -->
+  <!-- CONTA -->
+  <!-- ========================= -->
 
-          <!-- TOGGLE MANUAL -->
-          <label class="acc-manual-toggle" onclick="accToggleManual()">
-            <input type="checkbox" id="acc-manual-check">
-            <div class="acc-toggle-track"><div class="acc-toggle-thumb"></div></div>
-            <span>Preencher endereço manualmente</span>
-          </label>
+  <div id="account-page" class="page">
+    <div class="account-page">
+      <div class="acc-card">
 
-          <!-- CAMPOS DE ENDEREÇO -->
-          <div style="margin-top:14px;display:flex;flex-direction:column;gap:12px;">
-            <div class="acc-field">
-              <label for="user-address">Rua / Avenida</label>
-              <input type="text" id="user-address" placeholder="Preenchido pelo CEP" readonly>
-            </div>
-            <div class="acc-field-row">
-              <div class="acc-field">
-                <label for="user-neighborhood">Bairro</label>
-                <input type="text" id="user-neighborhood" placeholder="Preenchido pelo CEP" readonly>
-              </div>
-              <div class="acc-field">
-                <label for="user-city">Cidade / UF</label>
-                <input type="text" id="user-city" placeholder="Preenchido pelo CEP" readonly>
-              </div>
-            </div>
-            <div class="acc-field-row">
-              <div class="acc-field">
-                <label for="user-number">Número</label>
-                <input type="text" id="user-number" placeholder="Ex: 123">
-              </div>
-              <div class="acc-field">
-                <label for="user-complement">Complemento</label>
-                <input type="text" id="user-complement" placeholder="Apto, Bloco...">
-              </div>
-            </div>
+        <div class="acc-banner">
+          <div class="acc-avatar" id="acc-avatar">?</div>
+          <div class="acc-banner-text">
+            <h1 id="acc-banner-name">Sua Conta</h1>
+            <p>Gerencie seus dados de entrega</p>
           </div>
         </div>
 
-        <div class="acc-divider"></div>
+        <div class="acc-body">
 
-        <!-- SALVAR -->
-        <button class="acc-save-btn" onclick="saveUserData()">
-          Salvar dados
-        </button>
+          <div>
+            <div class="acc-section-label">Dados pessoais</div>
+            <div class="acc-field-group">
+              <div class="acc-field-row">
+                <div class="acc-field">
+                  <label for="user-name">Nome completo</label>
+                  <input type="text" id="user-name" placeholder="Ex: João Silva" autocomplete="name" oninput="accUpdateAvatar()">
+                </div>
+                <div class="acc-field">
+                  <label for="user-phone">Celular</label>
+                  <input type="tel" id="user-phone" placeholder="(00) 00000-0000" autocomplete="tel" inputmode="tel" oninput="accPhoneMask(this)">
+                </div>
+              </div>
+              <div class="acc-field">
+                <label for="user-email">E-mail (opcional)</label>
+                <input type="email" id="user-email" placeholder="seu@email.com" autocomplete="email">
+              </div>
+            </div>
+          </div>
 
+          <div class="acc-divider"></div>
+
+          <div>
+            <div class="acc-section-label">Endereço de entrega</div>
+
+            <div class="acc-field">
+              <label for="user-cep">CEP</label>
+              <div class="acc-cep-wrapper">
+                <input type="text" id="user-cep" placeholder="00000-000" inputmode="numeric" autocomplete="postal-code" oninput="accCepMask(this)" maxlength="9">
+                <div class="acc-cep-spinner" id="acc-cep-spinner"></div>
+                <span class="acc-cep-ok" id="acc-cep-ok">✅</span>
+              </div>
+              <span class="acc-cep-error" id="acc-cep-error">CEP não encontrado. Ative o preenchimento manual abaixo.</span>
+            </div>
+
+            <label class="acc-manual-toggle">
+              <input type="checkbox" id="acc-manual-check" onchange="accToggleManual()">
+              <div class="acc-toggle-track"><div class="acc-toggle-thumb"></div></div>
+              <span>Preencher endereço manualmente</span>
+            </label>
+
+            <div class="acc-address-fields">
+              <div class="acc-field">
+                <label for="user-address">Rua / Avenida</label>
+                <input type="text" id="user-address" placeholder="Preenchido pelo CEP" readonly>
+              </div>
+              <div class="acc-field-row">
+                <div class="acc-field">
+                  <label for="user-neighborhood">Bairro</label>
+                  <input type="text" id="user-neighborhood" placeholder="Preenchido pelo CEP" readonly>
+                </div>
+                <div class="acc-field">
+                  <label for="user-city">Cidade / UF</label>
+                  <input type="text" id="user-city" placeholder="Preenchido pelo CEP" readonly>
+                </div>
+              </div>
+              <div class="acc-field-row">
+                <div class="acc-field">
+                  <label for="user-number">Número</label>
+                  <input type="text" id="user-number" placeholder="Ex: 123">
+                </div>
+                <div class="acc-field">
+                  <label for="user-complement">Complemento</label>
+                  <input type="text" id="user-complement" placeholder="Apto, Bloco...">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="acc-divider"></div>
+
+          <button class="acc-save-btn" onclick="saveUserData()">Salvar dados</button>
+
+        </div>
       </div>
     </div>
-
   </div>
-</div>
 
-<!-- ========================= -->
-<!-- ORDERS PAGE -->
-<!-- ========================= -->
+  <!-- ========================= -->
+  <!-- PEDIDOS -->
+  <!-- ========================= -->
 
-<div id="orders-page" class="page">
-  <div class="orders-page">
-    <h1 style="margin-bottom:30px;">📄 Histórico de Pedidos</h1>
-    <div class="order-history" id="order-history"></div>
-  </div>
-</div>
-
-<!-- ========================= -->
-<!-- PRODUCTS SIZES -->
-<!-- ========================= -->
-
-<div id="size-modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:15px; box-sizing:border-box;">
-  <div style="background:#fff; border-radius:18px; padding:22px; width:100%; max-width:380px; max-height:90vh; overflow-y:auto; box-shadow:0 10px 25px rgba(0,0,0,0.2); font-family:sans-serif;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-      <h3 id="m-title" style="margin:0; font-size:18px; color:#1a1a1a;">Escolha o tamanho</h3>
-      <button onclick="fecharModalTamanhos()" style="background:none; border:none; font-size:18px; cursor:pointer; color:#999; margin-left:auto;">✕</button>
+  <div id="orders-page" class="page">
+    <div class="orders-page">
+      <h1 class="page-heading">📄 Histórico de Pedidos</h1>
+      <div class="order-history" id="order-history"></div>
     </div>
-    <div id="m-options-box" style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px; overflow:visible;"></div>
-    <button onclick="salvarTamanhoNoCarrinho()" style="width:100%; background:#008a2e; color:#fff; border:none; padding:14px; font-weight:bold; font-size:15px; border-radius:10px; cursor:pointer;">Adicionar ao Pedido</button>
   </div>
-</div>
 
-<!-- ========================= -->
-<!-- MONTE SEU POKE -->
-<!-- ========================= -->
+  <!-- ========================= -->
+  <!-- ESCOLHA DE TAMANHO -->
+  <!-- ========================= -->
 
-<div id="poke-modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); backdrop-filter:blur(3px); z-index:9999; align-items:center; justify-content:center; padding:15px; box-sizing:border-box;">
-  <div style="background:#fff; border-radius:18px; padding:22px; width:100%; max-width:460px; max-height:90vh; overflow-y:auto; box-shadow:0 10px 25px rgba(0,0,0,0.2); font-family:sans-serif;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-      <h3 style="margin:0; font-size:19px; color:#1a1a1a;">🍱 Monte seu Poke</h3>
-      <button onclick="closePokeModal()" style="background:none; border:none; font-size:18px; cursor:pointer; color:#999; margin-left:auto;">✕</button>
+  <div id="size-modal-overlay" class="sheet-overlay" style="display:none;">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3 id="m-title">Escolha o tamanho</h3>
+        <button class="sheet-close" onclick="fecharModalTamanhos()" aria-label="Fechar">✕</button>
+      </div>
+      <div id="m-options-box" class="sheet-options"></div>
+      <button class="btn-confirm" onclick="salvarTamanhoNoCarrinho()">Adicionar ao Pedido</button>
     </div>
-    <p style="margin:0 0 14px; font-size:13px; color:#777;">Escolha 1 arroz, 1 proteína, <span id="poke-salada-qtd-texto">2 saladas</span> e 1 crocante.</p>
-
-    <div id="poke-avisos-box" style="display:none; background:#fff8e1; border:1px solid #ffe082; color:#8a6100; padding:10px 12px; border-radius:10px; font-size:13px; margin-bottom:16px;"></div>
-
-    <div id="poke-groups-box"></div>
-
-    <div style="display:flex; justify-content:space-between; align-items:center; margin:18px 0 14px; padding-top:14px; border-top:1px solid #eee;">
-      <span style="font-weight:600; color:#333;">Total</span>
-      <span id="poke-modal-total" style="font-weight:bold; font-size:18px; color:#c40000;">R$0,00</span>
-    </div>
-
-    <div id="poke-modal-erro" style="display:none; color:#c40000; font-size:13px; margin-bottom:12px;"></div>
-
-    <button onclick="confirmAddPoke()" style="width:100%; background:#008a2e; color:#fff; border:none; padding:14px; font-weight:bold; font-size:15px; border-radius:10px; cursor:pointer;">Adicionar ao Pedido</button>
   </div>
-</div>
+
+  <!-- ========================= -->
+  <!-- MONTE SEU POKE -->
+  <!-- ========================= -->
+
+  <div id="poke-modal-overlay" class="sheet-overlay" style="display:none;">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3>🍱 Monte seu Poke</h3>
+        <button class="sheet-close" onclick="closePokeModal()" aria-label="Fechar">✕</button>
+      </div>
+      <p class="sheet-sub">Escolha 1 arroz, 1 proteína, <span id="poke-salada-qtd-texto">2 saladas</span> e 1 crocante.</p>
+
+      <div id="poke-avisos-box" style="display:none;"></div>
+
+      <div id="poke-groups-box"></div>
+
+      <div class="poke-total-row">
+        <span>Total</span>
+        <span id="poke-modal-total">R$0,00</span>
+      </div>
+
+      <div id="poke-modal-erro" style="display:none;"></div>
+
+      <button class="btn-confirm" onclick="confirmAddPoke()">Adicionar ao Pedido</button>
+    </div>
+  </div>
 
 </main>
 
 <!-- TOAST -->
 <div class="acc-toast" id="acc-toast"></div>
 
+<!-- Marca a aba ativa (menu lateral e barra inferior). Não altera o funcionamento das páginas. -->
 <script>
+(function(){
+  function marcarAtivo(id){
+    document.querySelectorAll('[data-page]').forEach(function(b){
+      b.classList.toggle('active', b.getAttribute('data-page') === id);
+    });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-page]') : null;
+    if (b) marcarAtivo(b.getAttribute('data-page'));
+  });
+  window.addEventListener('load', function(){
+    try {
+      if (typeof window.showPage === 'function') {
+        var original = window.showPage;
+        window.showPage = function(id){
+          var r = original.apply(this, arguments);
+          marcarAtivo(id);
+          return r;
+        };
+      }
+    } catch (e) {}
+  });
+})();
+</script>
 
+<!-- SCRIPT PRINCIPAL DA APLICAÇÃO -->
+<script>
 /* ========================= */
 /* PRODUCTS */
 /* ========================= */
@@ -1977,6 +1557,8 @@ body{
 let products = [];
 let combos = [];
 let customAdicionaisCache = [];
+let addons = {};
+const ADDON_PRICES = {};
 
 async function fetchCustomProducts(){
   try {
@@ -2035,9 +1617,6 @@ async function fetchCustomProducts(){
   }
 }
 
-// Cria dinamicamente TODOS os cards de adicionais dentro do modal de
-// finalização — tanto os fixos (hashi, geleia, cream cheese...) quanto os
-// criados pelo admin, já que agora usam o mesmo sistema.
 function renderCustomAddonsUI(items){
   const grid = document.getElementById('addons-grid');
   if(!grid) return;
@@ -2049,7 +1628,6 @@ function renderCustomAddonsUI(items){
     return;
   }
 
-  // Universais (aparecem sempre) primeiro, depois os específicos por prato/combo
   const ordenados = [...items].sort((a, b) => {
     if (a.appliesToAll !== b.appliesToAll) return a.appliesToAll ? -1 : 1;
     return 0;
@@ -2059,7 +1637,6 @@ function renderCustomAddonsUI(items){
     if(!item.id || !item.name) return;
     const key = 'custom_' + item.id;
 
-    // Garante uma entrada no estado de adicionais e no mapa de preços
     if(!(key in addons)) addons[key] = 0;
     ADDON_PRICES[key] = Number(item.price) || 0;
 
@@ -2080,7 +1657,7 @@ function renderCustomAddonsUI(items){
     card.className = 'addon-card' + (especifico ? ' addon-recommended' : '');
     card.id = `addon-card-${item.id}`;
     card.dataset.customAddon = 'true';
-    card.style.display = 'none'; // verificarVisibilidadeBrinde() decide a visibilidade real
+    card.style.display = 'none';
     card.innerHTML = `
       ${badgeHtml}
       <div class="addon-photo">
@@ -2105,7 +1682,7 @@ function renderCustomAddonsUI(items){
 }
 
 // ========================
-// POKE PERSONALIZADO (configuração cadastrada pelo admin em admin.html)
+// POKE PERSONALIZADO
 // ========================
 let pokeConfig = null;
 
@@ -2118,7 +1695,6 @@ async function fetchPokeConfig(){
     pokeConfig = null;
   }
 
-  // Garante um único card "Poke Personalizado" no cardápio (categoria Poke)
   if(!products.some(p => p.isPoke)){
     products.push({
       name: (pokeConfig && pokeConfig.title) || 'Poke Personalizado',
@@ -2133,18 +1709,14 @@ async function fetchPokeConfig(){
 }
 
 const categories = [
-{ image:'Imagens/todos.png', name:'Todos' },
-//{ image:'Imagens/Rolls.png', name:'Hossomaki' },
-{ image:'Imagens/Porções.png', name:'Entradas' },
-{ image:'Imagens/Hots.png', name:'Hots' },
-{ image:'Imagens/Yakisoba.png', name:'Refeições' },
-{ image:'Imagens/Harumaki.png', name:'Harumaki' },
-{ image:'Imagens/Poke Icon.png', name:'Poke' },
-//{ image:'Imagens/Saladas.png', name:'Saladas' },
-//{ image:'Imagens/Sashimi.jpeg', name:'Sashimi' },
-{ image:'Imagens/Bebidas.jpg', name:'Bebidas' }
+  { image:'Imagens/todos.png', name:'Todos' },
+  { image:'Imagens/Porções.png', name:'Entradas' },
+  { image:'Imagens/Hots.png', name:'Hots' },
+  { image:'Imagens/Yakisoba.png', name:'Refeições' },
+  { image:'Imagens/Harumaki.png', name:'Harumaki' },
+  { image:'Imagens/Poke Icon.png', name:'Poke' },
+  { image:'Imagens/Bebidas.jpg', name:'Bebidas' }
 ];
-
 
 function getUserData(){
   try {
@@ -2224,12 +1796,12 @@ async function fetchConfig(force = false){
 }
 
 function applyEsgotados(){
-  products.forEach(p => { 
+  products.forEach(p => {
     if (siteConfig.produtos_esgotados?.includes(p.name)) {
       p.esgotado = true;
     }
   });
-  combos.forEach(c => { 
+  combos.forEach(c => {
     if (siteConfig.combos_esgotados?.includes(c.name)) {
       c.esgotado = true;
     }
@@ -2288,7 +1860,6 @@ let entregaAtual = {
 };
 
 async function calcularEntrega(){
-  // ✅ Agora sim garante o config atualizado de verdade antes de prosseguir
   await fetchConfig();
 
   const user = getUserData();
@@ -2307,7 +1878,6 @@ async function calcularEntrega(){
 
   try {
     const motoboyOn = (siteConfig && siteConfig.motoboy_on) ? 'true' : 'false';
-    // ✅ Corrigido de ${motoboy} para ${motoboyOn}
     const res = await fetch(`/api/distance?address=${encodeURIComponent(enderecoCompleto)}&motoboy_on=${motoboyOn}`);
     const data = await res.json();
 
@@ -2357,7 +1927,7 @@ function showPage(id){
   if(id === 'orders-page') renderOrders();
   if(id === 'home-page' && entregaAtual.distanciaKm === null) {
     calcularEntrega();
-  };
+  }
 }
 
 /* ========================= */
@@ -2396,11 +1966,9 @@ function renderProducts(data){
   const container = document.getElementById('products');
   container.innerHTML = '';
   data.forEach(product => {
-    
     let priceHTML = '';
     let buttonAction = '';
 
-    // POKE PERSONALIZADO — abre o modal de montagem em vez de ir direto pro carrinho
     if (product.isPoke) {
       const basePrice = (pokeConfig && Number(pokeConfig.basePrice)) || 0;
       const cardPrice = gercardPrice(basePrice);
@@ -2432,7 +2000,6 @@ function renderProducts(data){
       return;
     }
 
-    // VERIFICA SE O PRODUTO TEM VARIANTES DE TAMANHO
     if (product.isVariable) {
       const prices = product.sizes.map(s => s.price);
       const minPrice = Math.min(...prices);
@@ -2447,17 +2014,15 @@ function renderProducts(data){
 
       buttonAction = `abrirModalTamanhos('${product.name}')`;
     } else {
-      // PRODUTO NORMAL (Mantém a sua lógica original intacta)
       const cardPrice = gercardPrice(product.price);
-      
+
       priceHTML = `
         <div style="color:#c40000;text-decoration:line-through;font-size:16px;margin-bottom:5px;">
           R$${formatPrice(cardPrice)}
         </div>
         <div class="price">R$${formatPrice(product.price)}</div>
       `;
-      
-      // Se for normal, adiciona direto ao carrinho
+
       buttonAction = `addToCart('${product.name}')`;
     }
 
@@ -2470,9 +2035,9 @@ function renderProducts(data){
         <div class="product-content">
           <h3>${product.name}</h3>
           <p>${product.description}</p>
-          
+
           ${priceHTML}
-          
+
           <div style="color:#008a2e;font-size:14px;font-weight:bold;margin-top:5px;">10% OFF no Pix e Dinheiro</div>
           <button class="add-cart-btn" ${product.esgotado ? 'disabled' : ''} onclick="${buttonAction}">
             ${product.esgotado ? 'Esgotado' : 'Adicionar'}
@@ -2487,7 +2052,6 @@ renderProducts(products);
 let produtoSelecionadoNoModal = null;
 let tamanhoEscolhidoNoModal = null;
 
-// Abre o modal buscando o produto pelo nome
 function abrirModalTamanhos(productName) {
   const produto = products.find(p => p.name === productName);
   if (!produto) return;
@@ -2534,23 +2098,18 @@ function fecharModalTamanhos() {
   document.getElementById('size-modal-overlay').style.display = "none";
 }
 
-// Finaliza a escolha e joga no seu carrinho global
 function salvarTamanhoNoCarrinho() {
   if (!tamanhoEscolhidoNoModal) {
     alert("Por favor, selecione um tamanho antes de adicionar!");
     return;
   }
 
-  // Monta o nome extamente como cadastramos na sua API PRODUCTS: "Nome do Produto (ID)"
-  // Exemplo: "Poke de Salmão Tradicional (M)"
   const itemFinal = {
     name: `${produtoSelecionadoNoModal.name} (${tamanhoEscolhidoNoModal.id})`,
     price: tamanhoEscolhidoNoModal.price,
     quantity: 1
   };
 
-  // Insere o item na sua estrutura de carrinho (geralmente chamada de 'cart')
-  // Altere 'cart' abaixo caso sua variável global de carrinho tenha outro nome
   if (typeof cart !== 'undefined') {
     const jaExiste = cart.find(item => item.name === itemFinal.name);
     if (jaExiste) {
@@ -2560,7 +2119,6 @@ function salvarTamanhoNoCarrinho() {
     }
   }
 
-  // Executa as suas funções de atualização do carrinho na tela
   if (typeof saveCart === "function") saveCart();
   if (typeof renderCart === "function") renderCart();
 
@@ -2654,7 +2212,7 @@ function pokeSelectOption(groupKey, id, isMulti){
       pokeSelection.salada.splice(idx, 1);
     } else {
       if(pokeSelection.salada.length >= saladaQtd){
-        pokeSelection.salada.shift(); // libera espaço automaticamente pra próxima escolha
+        pokeSelection.salada.shift();
       }
       pokeSelection.salada.push(id);
     }
@@ -2777,16 +2335,9 @@ function renderCombos(){
   });
 }
 
-// onclick simples e direto (só recebe um número, nunca quebra por causa de
-// texto/apóstrofo/aspas no nome do combo). Tem um log temporário pra ajudar
-// a confirmar que o clique está sendo detectado — pode remover depois.
 function onComboCardClick(index){
-  console.log('[DEBUG] Clique detectado no combo, index:', index, combos[index]);
   const combo = combos[index];
-  if (!combo) {
-    console.warn('[DEBUG] Combo não encontrado para o index', index);
-    return;
-  }
+  if (!combo) return;
   openComboModal({
     name: combo.name,
     description: combo.descricaoModal,
@@ -2965,7 +2516,6 @@ function accClearCepFields(){
 
 function accToggleManual(){
   const cb = document.getElementById('acc-manual-check');
-  cb.checked = !cb.checked;
   const fields = ['user-address','user-neighborhood','user-city'];
   fields.forEach(id => {
     const el = document.getElementById(id);
@@ -3109,7 +2659,6 @@ async function finishOrder(){
     }
 
     const addonsCopy = { ...addons };
-
     let total = calculateTotal();
 
     pendingOrder = {
@@ -3137,9 +2686,7 @@ async function finishOrder(){
       <div class="modal-total">R$${total.toFixed(2).replace('.', ',')}</div>
     `;
 
-    // Abre o modal na tela
     document.getElementById('order-modal').style.display = 'flex';
-
     verificarVisibilidadeBrinde();
 
     requestAnimationFrame(() => {
@@ -3160,10 +2707,7 @@ function closeOrderModal(){
 async function confirmOrder(){
   if(!pendingOrder) return;
 
-  // Atualiza adicionais com o estado atual antes de enviar
   pendingOrder.addons = { ...addons };
-
-  // Recalcula total com adicionais atuais utilizando a função centralizada
   pendingOrder.total = Number(calculateTotal().toFixed(2));
 
   document.getElementById('loading-overlay').classList.add('active');
@@ -3227,14 +2771,14 @@ async function renderOrders(){
     const data = await response.json();
     if(!response.ok) throw new Error(data.error);
 
-    const orders = data.orders;
+    const apiOrders = data.orders;
     container.innerHTML = '';
-    if(orders.length === 0){ container.innerHTML = '<p>Você ainda não possui pedidos.</p>'; return; }
+    if(apiOrders.length === 0){ container.innerHTML = '<p>Você ainda não possui pedidos.</p>'; return; }
 
     const icons = { 'Recebido':'📨', 'Preparando':'🍣', 'Saiu para entrega':'🚲', 'Entregue':'✅' };
     const iconClasses = { 'Recebido':'icon-received', 'Preparando':'icon-preparing', 'Saiu para entrega':'icon-out', 'Entregue':'icon-done' };
 
-    orders.forEach(order => {
+    apiOrders.forEach(order => {
       let statusClass = '';
       if(order.status === 'Entregue') statusClass = 'status-delivered';
       else if(order.status === 'Saiu para entrega') statusClass = 'status-delivery';
@@ -3267,11 +2811,7 @@ renderOrders();
 let selectedCombo = null;
 
 function openComboModal(combo){
-  console.log('[COMBO] Abrindo modal para:', combo?.name);
-
-  // Remove qualquer instância anterior do modal, se sobrou alguma
   closeComboModal();
-
   selectedCombo = combo;
 
   const overlay = document.createElement('div');
@@ -3302,14 +2842,11 @@ function openComboModal(combo){
 
   document.body.appendChild(overlay);
 
-  // Fecha ao clicar fora da caixa branca
   overlay.addEventListener('click', (e) => {
     if(e.target === overlay) closeComboModal();
   });
   document.getElementById('combo-modal-cancel').addEventListener('click', closeComboModal);
   document.getElementById('combo-modal-confirm').addEventListener('click', confirmAddCombo);
-
-  console.log('[COMBO] Modal inserido no DOM.');
 }
 
 function closeComboModal(){
@@ -3362,27 +2899,17 @@ function toggleCart(){
 window.toggleCart = toggleCart;
 
 const comboList = document.querySelector('.recommendation-list');
-comboList.addEventListener('wheel', (e) => {
-  e.preventDefault();
-  comboList.scrollLeft += e.deltaY;
-});
-
-// Estado dos adicionais — populado dinamicamente a partir da API
-// (ver renderCustomAddonsUI). Cada adicional (fixo ou criado pelo admin)
-// vira uma chave "custom_<id>" aqui.
-let addons = {};
-
-// Preço unitário de cada adicional — populado dinamicamente também.
-const ADDON_PRICES = {};
+if (comboList) {
+  comboList.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    comboList.scrollLeft += e.deltaY;
+  });
+}
 
 function addonsExtraCost(a){
   return Object.entries(ADDON_PRICES).reduce((sum, [key, price]) => sum + ((a[key] || 0) * price), 0);
 }
 
-// Verifica se um adicional deve aparecer para o carrinho atual:
-// - appliesToAll: true → sempre aparece
-// - senão, aparece só se o carrinho tiver pelo menos 1 item (prato/combo)
-//   cujo nome está em appliesTo
 function addonElegivel(item){
   if (item.appliesToAll) return true;
   const applies = Array.isArray(item.appliesTo) ? item.appliesTo : [];
@@ -3390,10 +2917,6 @@ function addonElegivel(item){
   return cart.some(c => applies.includes(c.name));
 }
 
-// Atualiza a visibilidade de TODOS os cards de adicionais com base no
-// carrinho atual. Substitui as antigas checagens hardcoded (yakisoba,
-// frango xadrez, hot roll/hossomaki, temaki frito) por uma única regra
-// genérica baseada em appliesToAll/appliesTo de cada adicional.
 function verificarVisibilidadeBrinde() {
   (customAdicionaisCache || []).forEach(item => {
     if (!item.id) return;
@@ -3427,11 +2950,8 @@ function calculateTotal(){
   }, 0);
 
   total += cart.length > 0 ? (entregaAtual.taxa ?? 0) : 0;
-
-  // Soma adicionais pagos
   total += addonsExtraCost(addons);
 
-  // Aplica acréscimo se a forma de pagamento for Cartão
   if(payment === 'Cartão') total *= 1.10;
 
   return total;
@@ -3474,7 +2994,6 @@ function getCurrentPage(){
   return pages.find(id => document.getElementById(id).style.display !== 'none') || 'home-page';
 }
 
-// Empurra um estado no histórico ao trocar de página
 const originalShowPage = showPage;
 window.showPage = function(id){
   originalShowPage(id);
@@ -3485,42 +3004,33 @@ window.showPage = function(id){
   }
 };
 
-// Estado inicial
 history.replaceState({ page: 'home-page' }, '', '');
 
-// Intercepta o clique no botão voltar físico ou virtual do celular
 window.addEventListener('popstate', (e) => {
-  // Se o carrinho foi fechado pelo clique do botão no site, ignora o evento para evitar loops
   if (carrinhoFechadoManualmente) {
     carrinhoFechadoManualmente = false;
     return;
   }
 
   const cartEl = document.querySelector('.cart-container');
-  
-  // 📱 SE O CARRINHO ESTIVER ABERTO: O botão voltar do celular apenas fecha ele
+
   if (cartEl && cartEl.classList.contains('active')) {
     cartEl.classList.remove('active');
-    return; // Para aqui para não mudar de página indesejadamente
+    return;
   }
 
-  // Se o estado disparado for o do carrinho (vindo de outra página), apenas garante que ele suma
   if (e.state && e.state.isCart) {
     return;
   }
 
   const page = e.state?.page || 'home-page';
 
-  // ✅ CORREÇÃO SAFARI/MOBILE: Se já está na home e o histórico diz que o destino é a home,
-  // não force um history.back(). Apenas saia da função e deixe o navegador fechar/voltar naturalmente.
   if (page === 'home-page' && getCurrentPage() === 'home-page') {
     return;
   }
 
-  // Volta para a página anterior (Conta ou Pedidos) sem empurrar novo estado
   originalShowPage(page);
 });
-
 </script>
 
 <!-- LOADING OVERLAY -->
@@ -3529,13 +3039,12 @@ window.addEventListener('popstate', (e) => {
   <div class="loading-text">Enviando pedido...</div>
 </div>
 
-
 <!-- ORDER MODAL -->
 <div id="order-modal" class="modal-overlay">
   <div class="modal-box">
     <h2>Confirmar Pedido 🍣</h2>
     <div id="modal-content"></div>
-    
+
     <div class="addons-box">
       <h3>Adicionais</h3>
 
@@ -3543,7 +3052,7 @@ window.addEventListener('popstate', (e) => {
         <div class="addons-loading" style="grid-column:1/-1; font-size:13px; color:#888;">Carregando adicionais...</div>
       </div>
     </div>
-    
+
     <div class="modal-buttons">
       <button class="modal-cancel" onclick="closeOrderModal()">Cancelar</button>
       <button class="modal-confirm" onclick="confirmOrder()">Confirmar</button>
