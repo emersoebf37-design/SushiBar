@@ -80,33 +80,9 @@ $wavCandidatos = @(
 $wavEncontrado = $wavCandidatos | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 
 1..${vezes} | ForEach-Object {
-  $disparou = $false
-
-  try {
-    [KaizoraAudio.Win32Beep]::MessageBeep(0x00000040) | Out-Null
-    $disparou = $true
-  } catch {}
-
-  try {
-    [console]::Beep(1000, 200)
-    $disparou = $true
-  } catch {}
-
-  if ($wavEncontrado) {
-    try {
-      $p = New-Object System.Media.SoundPlayer $wavEncontrado
-      $p.PlaySync()
-      $disparou = $true
-    } catch {}
-  }
-
-  if (-not $disparou) {
-    try {
-      [System.Media.SystemSounds]::Exclamation.Play()
-    } catch {}
-  }
-
-  Start-Sleep -Milliseconds 250
+  try { [KaizoraAudio.Win32Beep]::MessageBeep(0x00000040) | Out-Null } catch {}
+  try { [console]::Beep(1000, 90) } catch {}
+  Start-Sleep -Milliseconds 60
 }
 `;
 
@@ -212,8 +188,13 @@ function jaAvisou(id) {
 
 function timestampMs(msg) {
   const t = msg.messageTimestamp;
-  const seg = (t && typeof t === 'object' && typeof t.toNumber === 'function') ? t.toNumber() : Number(t);
-  return Number.isFinite(seg) ? seg * 1000 : 0;
+  if (!t) return Date.now();
+  const seg = (typeof t === 'object' && typeof t.toNumber === 'function')
+    ? t.toNumber()
+    : (typeof t === 'object' && typeof t.low === 'number')
+      ? t.low
+      : Number(t);
+  return Number.isFinite(seg) && seg > 0 ? seg * 1000 : Date.now();
 }
 
 // Trata TODAS as mensagens diretas recebidas (comercial e pessoal)
@@ -232,8 +213,14 @@ function tratarMensagensRecebidas(origem, { messages, type }, opcoes) {
       console.log(`📨 [${origem}] evento de mensagem: type=${type} fromMe=${msg.key?.fromMe === true} conteudo=${msg.message ? 'sim' : 'não'} stub=${msg.messageStubType ?? '-'}`);
 
       if (msg.key?.fromMe) continue;
-      if (type === 'append' && !recente(msg)) continue;
-      if (jaAvisou(msg.key?.id)) continue;
+      if (type === 'append' && !recente(msg)) {
+        console.log(`⏭️ [${origem}] append antigo ignorado (id=${msg.key?.id})`);
+        continue;
+      }
+      if (jaAvisou(msg.key?.id)) {
+        console.log(`⏭️ [${origem}] duplicado ignorado (id=${msg.key?.id})`);
+        continue;
+      }
 
       const rotulo = origem === 'pessoal' ? '[PESSOAL] ' : '';
       const de = numeroDe(msg);
@@ -241,7 +228,10 @@ function tratarMensagensRecebidas(origem, { messages, type }, opcoes) {
       // Mensagem que não deu para descriptografar (ex.: sessão nova): ainda assim avisa
       if (!msg.message) {
         const falhaDecrypt = msg.messageStubType === 2 || msg.messageStubType === 'CIPHERTEXT';
-        if (!falhaDecrypt) continue;
+        if (!falhaDecrypt) {
+          console.log(`⏭️ [${origem}] sem conteúdo e stub não é CIPHERTEXT (stub=${msg.messageStubType})`);
+          continue;
+        }
         console.log(`\n📩 ${rotulo}MENSAGEM RECEBIDA DE: ${de}`);
         console.log('💬 (não foi possível ler o conteúdo ainda)\n');
         notificarMensagem(origem, de, '(mensagem ainda não descriptografada)', opcoes);
@@ -249,7 +239,10 @@ function tratarMensagensRecebidas(origem, { messages, type }, opcoes) {
       }
 
       const conteudo = desembrulhar(msg.message);
-      if (ehSomenteTecnica(conteudo)) continue;
+      if (ehSomenteTecnica(conteudo)) {
+        console.log(`⏭️ [${origem}] mensagem técnica ignorada (${Object.keys(conteudo).join(', ')})`);
+        continue;
+      }
 
       const texto = extrairTexto(conteudo);
       console.log(`\n📩 ${rotulo}MENSAGEM RECEBIDA DE: ${de}`);
@@ -290,10 +283,23 @@ async function conectarWhatsApp(){
     }
 
     if(connection === 'close'){
-      const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
-      console.log('Conexão do WhatsApp encerrada. Reconectando:', shouldReconnect);
+      const statusCode = lastDisconnect?.error?.output?.statusCode;
+      const motivo = lastDisconnect?.error?.message || lastDisconnect?.error || 'desconhecido';
+      const foiLogout = statusCode === DisconnectReason.loggedOut || statusCode === 401;
+      const erroProtocolo = statusCode === 405;
+      const shouldReconnect = !foiLogout && !erroProtocolo;
+
+      console.error(
+        `[NEGÓCIO] Conexão encerrada | statusCode=${statusCode ?? '-'} | erro=${motivo} | reconectar=${shouldReconnect}`
+      );
+
+      if (erroProtocolo) {
+        console.error('[NEGÓCIO] Falha 405 (handshake/versão rejeitada). Atualize @whiskeysockets/baileys ou verifique a rede antes de ficar tentando em loop.');
+        return;
+      }
+
       if(shouldReconnect){
-        setTimeout(() => conectarWhatsApp().catch(e => console.error('Erro ao reconectar WhatsApp:', e.message)), 3000);
+        setTimeout(() => conectarWhatsApp().catch(e => console.error('Erro ao reconectar WhatsApp:', e.message)), 5000);
       }
     } else if(connection === 'open'){
       console.log('✅ WhatsApp conectado com sucesso e pronto para envios!');
@@ -327,10 +333,25 @@ async function conectarWhatsAppPessoal(){
     }
 
     if (connection === 'close') {
-      const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
-      console.log('Conexão do WhatsApp pessoal encerrada. Reconectando:', shouldReconnect);
+      const statusCode = lastDisconnect?.error?.output?.statusCode;
+      const motivo = lastDisconnect?.error?.message || lastDisconnect?.error || 'desconhecido';
+      const foiLogout = statusCode === DisconnectReason.loggedOut || statusCode === 401;
+      const erroProtocolo = statusCode === 405;
+      const shouldReconnect = !foiLogout && !erroProtocolo;
+
+      console.error(
+        `[PESSOAL] Conexão encerrada | statusCode=${statusCode ?? '-'} | erro=${motivo} | reconectar=${shouldReconnect}`
+      );
+
+      if (erroProtocolo) {
+        console.error('[PESSOAL] Falha 405 (handshake/versão rejeitada). Atualize @whiskeysockets/baileys ou verifique a rede antes de ficar tentando em loop.');
+        return;
+      }
+
       if (shouldReconnect) {
-        setTimeout(() => conectarWhatsAppPessoal().catch(e => console.error('Erro ao reconectar WhatsApp pessoal:', e.message)), 3000);
+        setTimeout(() => {
+          conectarWhatsAppPessoal().catch(e => console.error('Erro ao reconectar WhatsApp pessoal:', e.message));
+        }, 5000);
       }
     } else if (connection === 'open') {
       console.log('✅ WhatsApp pessoal conectado com sucesso!');
