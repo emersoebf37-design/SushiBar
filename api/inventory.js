@@ -38,6 +38,14 @@ const DEFAULT_INGREDIENTS = [
   { id: "legumes",          name: "Legumes (repolho, brócoli, cebola, cenoura)", unit: "un", qty: 5 },
   { id: "coca-lata",        name: "Coca Cola Lata",         unit: "un", qty: 24 },
   { id: "guarana-lata",     name: "Guaraná Antártica Lata", unit: "un", qty: 24 },
+  { id: "coxinha",          name: "Coxinha de Salmao",      unit: "un", qty: 5 },
+
+  { id: "Temaki",           name: "Temaki",                 unit: "un", qty: 5, producible:true,
+    recipe: [
+      {id: "nori",   qty:1},
+      {id: "salmao", qty:1},
+    ]
+   },
 
   // Rolls produzíveis
   { id: "roll-hot-camarao", name: "Roll Hot Camarão",       unit: "porção8", qty: 5,  producible: true,
