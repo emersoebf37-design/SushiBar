@@ -260,13 +260,15 @@ export default async function handler(req, res) {
 }
 
 async function ensureDefaultIngredients(db) {
-  const markerRef = db.collection("meta").doc("inventorySeedV1");
-  const snap = await markerRef.get();
-  if (snap.exists) return;
+  const refs = DEFAULT_INGREDIENTS.map(ing => db.collection("inventory").doc(ing.id));
+  const snaps = await db.getAll(...refs);
 
   const batch = db.batch();
-  for (const ing of DEFAULT_INGREDIENTS) {
-    const ref = db.collection("inventory").doc(ing.id);
+  let missing = 0;
+
+  snaps.forEach((snap, i) => {
+    if (snap.exists) return; // não mexe no que já existe
+    const ing = DEFAULT_INGREDIENTS[i];
     const toSave = {
       name: ing.name,
       unit: ing.unit,
@@ -278,8 +280,9 @@ async function ensureDefaultIngredients(db) {
       toSave.producible = true;
       toSave.recipe = ing.recipe || [];
     }
-    batch.set(ref, toSave, { merge: true });
-  }
-  batch.set(markerRef, { seededAt: Date.now() });
-  await batch.commit();
+    batch.set(refs[i], toSave);
+    missing++;
+  });
+
+  if (missing > 0) await batch.commit();
 }
